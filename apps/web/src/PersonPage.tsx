@@ -1,0 +1,134 @@
+import {
+  formatMoney,
+  getMemberName,
+  getPersonSummary,
+  type Group,
+  type Member,
+} from "@bedamu/shared";
+import type { ReactNode } from "react";
+
+/** Why one person pays or gets back this much. */
+export function PersonPage({
+  group,
+  person,
+  onClose,
+}: {
+  group: Group;
+  person: Member;
+  onClose: () => void;
+}) {
+  const summary = getPersonSummary(group, person.id);
+  const { pays, getsBack, items, paidFor, payments } = summary;
+  const money = (amount: number) => formatMoney(amount, group.currency);
+  const nameOf = (id: string) => getMemberName(group, id);
+
+  return (
+    <main className="page">
+      <header className="bar">
+        <h1>{person.name}</h1>
+        <button className="quiet" onClick={onClose}>
+          Back
+        </button>
+      </header>
+
+      <section className="answer" aria-labelledby="result">
+        <h2 id="result">
+          {summary.openTotal === 0
+            ? "Nothing to pay"
+            : `${pays.length > 0 ? "Pays" : "Gets back"} ${money(summary.openTotal)}`}
+        </h2>
+        <ul>
+          {pays.map(({ to, amount }) => (
+            <Row key={to} title={`to ${nameOf(to)}`} money={money(amount)} />
+          ))}
+          {getsBack.map(({ from, amount }) => (
+            <Row
+              key={from}
+              title={`from ${nameOf(from)}`}
+              money={money(amount)}
+            />
+          ))}
+        </ul>
+      </section>
+
+      <Section title="Share of the expenses" total={money(summary.itemsTotal)}>
+        {items.map(({ expense, amount }) => (
+          <Row
+            key={expense.id}
+            title={expense.title || "Expense"}
+            detail={
+              expense.shares.length === 1
+                ? `Only for ${person.name}`
+                : `Part of ${money(expense.amount)}`
+            }
+            money={money(amount)}
+          />
+        ))}
+      </Section>
+
+      {paidFor.length > 0 && (
+        <Section title="Paid for the group" total={money(summary.paidForTotal)}>
+          {paidFor.map((expense) => (
+            <Row
+              key={expense.id}
+              title={expense.title || "Expense"}
+              money={money(expense.amount)}
+            />
+          ))}
+        </Section>
+      )}
+
+      {payments.length > 0 && (
+        <Section title="Marked as paid">
+          {payments.map((payment) => (
+            <Row
+              key={payment.id}
+              title={`${nameOf(payment.from_member_id)} paid ${nameOf(payment.to_member_id)}`}
+              money={money(payment.amount)}
+            />
+          ))}
+        </Section>
+      )}
+    </main>
+  );
+}
+
+function Section({
+  title,
+  total,
+  children,
+}: {
+  title: string;
+  total?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={title}>
+      <div className="heading">
+        <h2>{title}</h2>
+        {total && <p className="money">{total}</p>}
+      </div>
+      <ul className="expenses">{children}</ul>
+    </section>
+  );
+}
+
+function Row({
+  title,
+  detail,
+  money,
+}: {
+  title: string;
+  detail?: string;
+  money: string;
+}) {
+  return (
+    <li>
+      <div className="expense">
+        <span className="title">{title}</span>
+        <span className="money">{money}</span>
+        {detail && <span className="detail">{detail}</span>}
+      </div>
+    </li>
+  );
+}

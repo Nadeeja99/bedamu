@@ -43,6 +43,15 @@ export interface Payment {
   expense_version: number;
 }
 
+export function getMemberName(group: Group, memberId: string): string {
+  return group.members.find(({ id }) => id === memberId)?.name ?? "";
+}
+
+/** What the whole group spent. */
+export function getTotal(group: Group): number {
+  return group.expenses.reduce((sum, { amount }) => sum + amount, 0);
+}
+
 /** The payments that are still open in a group. Empty when it is settled. */
 export function getPaymentLines(group: Group): PaymentLine[] {
   return whoPaysWhom({

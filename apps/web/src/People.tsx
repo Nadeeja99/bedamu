@@ -2,14 +2,16 @@ import type { Group, Member } from "@bedamu/shared";
 import { useState, type SubmitEvent } from "react";
 import { addMember, toProblem } from "./api.ts";
 
-/** The people in the group, with a small form to add one more. */
-export function AddPerson({
+/** The people in the group. Tap one to see their items, or add one more. */
+export function People({
   code,
   members,
+  onOpen,
   onChanged,
 }: {
   code: string;
   members: Member[];
+  onOpen: (memberId: string) => void;
   onChanged: (group: Group) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -39,8 +41,15 @@ export function AddPerson({
     <>
       <ul className="people" aria-label="People">
         {members.map((member) => (
-          <li key={member.id} className="chip">
-            {member.name}
+          <li key={member.id}>
+            <button
+              className="chip"
+              onClick={() => {
+                onOpen(member.id);
+              }}
+            >
+              {member.name}
+            </button>
           </li>
         ))}
         {!open && (

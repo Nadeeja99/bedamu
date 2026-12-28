@@ -1,18 +1,15 @@
 import {
   formatMoney,
+  getMemberName,
   getPaymentLines,
+  getTotal,
   type Expense,
   type Group,
+  type PaymentLine,
 } from "@bedamu/shared";
-import { AddPerson } from "./AddPerson.tsx";
-import type { ExpenseInput } from "./api.ts";
 import { shortDate, today } from "./dates.ts";
-
-/** A new expense that is on its way, or could not be saved. */
-export interface Unsaved {
-  expense: ExpenseInput;
-  problem: string | null;
-}
+import { People } from "./People.tsx";
+import type { Unsent } from "./useUnsent.ts";
 
 export interface Notice {
   text: string;
@@ -23,12 +20,19 @@ interface GroupViewProps {
   code: string;
   group: Group;
   offline: boolean;
-  unsaved: Unsaved[];
+  /** A payment is being saved. */
+  busy: boolean;
+  /** New expenses that are not in the group yet, oldest first. */
+  unsent: Unsent[];
+  /** The last attempt to send one failed. */
+  noSignal: boolean;
   notice: Notice | null;
   onOpen: (form: string) => void;
   onChanged: (group: Group) => void;
-  onRetry: (expense: ExpenseInput) => void;
-  onDiscard: (id: string) => void;
+  onPaid: (line: PaymentLine) => void;
+  onUndoPaid: (paymentId: string) => void;
+  onRetry: (expenseId: string) => void;
+  onDiscard: (expenseId: string) => void;
   onDismiss: () => void;
 }
 
@@ -36,24 +40,51 @@ export function GroupView({
   code,
   group,
   offline,
-  unsaved,
+  busy,
+  unsent,
+  noSignal,
   notice,
   onOpen,
   onChanged,
+  onPaid,
+  onUndoPaid,
   onRetry,
   onDiscard,
   onDismiss,
 }: GroupViewProps) {
-  const { currency, expenses, members } = group;
-  const nameOf = (id: string) =>
-    members.find((member) => member.id === id)?.name ?? "";
-  const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const { currency, expenses, members, payments } = group;
+  const nameOf = (id: string) => getMemberName(group, id);
+  const total = getTotal(group);
 
   return (
     <main className="page group">
       <header>
-        <h1>{group.name}</h1>
-        <AddPerson code={code} members={members} onChanged={onChanged} />
+        <div className="bar">
+          <button
+            className="menu-button"
+            aria-label="Menu"
+            onClick={() => {
+              onOpen("menu");
+            }}
+          >
+            <span aria-hidden="true">☰</span>
+          </button>
+          <h1>{group.name}</h1>
+          <button
+            className="secondary"
+            onClick={() => {
+              onOpen("share");
+            }}
+          >
+            Share
+          </button>
+        </div>
+        <People
+          code={code}
+          members={members}
+          onOpen={onOpen}
+          onChanged={onChanged}
+        />
       </header>
       {offline && (
         <p className="offline" role="status">
@@ -63,8 +94,45 @@ export function GroupView({
 
       <section className="answer" aria-labelledby="answer-title">
         <h2 id="answer-title">Who pays whom</h2>
-        <PaymentList group={group} nameOf={nameOf} />
+        <PaymentList
+          group={group}
+          nameOf={nameOf}
+          busy={busy}
+          onPaid={onPaid}
+        />
       </section>
+
+      {/* Always here, so that screen readers announce a new payment. */}
+      <div className="paid" aria-live="polite">
+        {payments.length > 0 && (
+          <section aria-labelledby="paid-title">
+            <h2 id="paid-title">Marked as paid</h2>
+            <ul>
+              {payments.map((payment) => {
+                const people = `${nameOf(payment.from_member_id)} paid ${nameOf(payment.to_member_id)}`;
+                return (
+                  <li key={payment.id}>
+                    <span>
+                      <span aria-hidden="true">✓</span> {people}{" "}
+                      {formatMoney(payment.amount, payment.currency)}
+                    </span>
+                    <button
+                      className="quiet"
+                      aria-label={`Undo: ${people}`}
+                      disabled={busy}
+                      onClick={() => {
+                        onUndoPaid(payment.id);
+                      }}
+                    >
+                      Undo
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+      </div>
 
       <section aria-labelledby="expenses-title">
         <div className="heading">
@@ -73,29 +141,36 @@ export function GroupView({
         </div>
 
         <ul className="expenses">
-          {unsaved.map(({ expense, problem }) => (
-            <li key={expense.id} className="unsaved">
+          {unsent.toReversed().map(({ expense, refusal }) => (
+            <li key={expense.id} className="unsent">
               <div className="expense">
                 <span className="title">{expense.title || "Expense"}</span>
                 <span className="money">
                   {formatMoney(expense.amount, expense.currency)}
                 </span>
                 <span className="detail" role="status">
-                  {problem ? `Not saved. ${problem}` : "Saving..."}
+                  {refusal
+                    ? `Not saved. ${refusal}`
+                    : noSignal
+                      ? "Waiting to send. Not counted yet."
+                      : "Saving..."}
                 </span>
               </div>
-              {problem && (
+              {(refusal ?? noSignal) && (
                 <div className="row">
-                  <button
-                    className="secondary"
-                    onClick={() => {
-                      onRetry(expense);
-                    }}
-                  >
-                    Try again
-                  </button>
+                  {refusal && (
+                    <button
+                      className="secondary"
+                      onClick={() => {
+                        onRetry(expense.id);
+                      }}
+                    >
+                      Try again
+                    </button>
+                  )}
                   <button
                     className="quiet"
+                    aria-label={`Remove ${expense.title || "expense"}`}
                     onClick={() => {
                       onDiscard(expense.id);
                     }}
@@ -161,9 +236,13 @@ export function GroupView({
 function PaymentList({
   group,
   nameOf,
+  busy,
+  onPaid,
 }: {
   group: Group;
   nameOf: (id: string) => string;
+  busy: boolean;
+  onPaid: (line: PaymentLine) => void;
 }) {
   if (group.expenses.length === 0) {
     return <p>Add an expense to see who pays whom.</p>;
@@ -177,9 +256,20 @@ function PaymentList({
           <span>
             <b>{nameOf(line.from)}</b> pays <b>{nameOf(line.to)}</b>
           </span>
-          <span className="money">
-            {formatMoney(line.amount, group.currency)}
-          </span>
+          <div className="row">
+            <span className="money">
+              {formatMoney(line.amount, group.currency)}
+            </span>
+            <button
+              aria-label={`Paid: ${nameOf(line.from)} to ${nameOf(line.to)}`}
+              disabled={busy}
+              onClick={() => {
+                onPaid(line);
+              }}
+            >
+              Paid
+            </button>
+          </div>
         </li>
       ))}
     </ul>

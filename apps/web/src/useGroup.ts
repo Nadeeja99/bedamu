@@ -18,13 +18,15 @@ export function useGroup(code: string, initial: Group | null) {
     setGroup(next);
   }, []);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<boolean> => {
     try {
       const next = await getGroup(code, version.current);
       if (next) show(next);
       else setProblem(null);
+      return true;
     } catch (error) {
       setProblem(toProblem(error));
+      return false;
     }
   }, [code, show]);
 
