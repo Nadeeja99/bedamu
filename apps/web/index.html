@@ -8,6 +8,14 @@
       content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
     />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <!--
+      For the home screen of a phone. There is no manifest on purpose. With one, Android would open a
+      separate app at a fixed page. Without it, the icon opens the same browser, which knows the
+      groups. Phones cut the corners of the picture themselves.
+    -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Bedamu" />
+    <meta name="application-name" content="Bedamu" />
     <meta name="theme-color" content="#f5eff2" />
     <meta
       name="description"

@@ -326,6 +326,30 @@ it("edits, deletes and brings back an expense", async () => {
   await screen.findByRole("button", { name: /^Food/ });
 });
 
+it("takes the date of today, unless another one is chosen", async () => {
+  await startGroup();
+  expect(screen.queryByLabelText("Date")).toBeNull();
+  tap("Date: today");
+  type("Date", "2026-02-14");
+  type(/^Amount/, "500");
+  tap("Save + add another");
+  // The next item of the same evening.
+  expect((field("Date") as HTMLInputElement).value).toBe("2026-02-14");
+  await addExpense("900", "Food");
+  expect(saves().map(({ body }) => body.spent_on)).toEqual([
+    "2026-02-14",
+    "2026-02-14",
+  ]);
+
+  tap(/^Food/);
+  tap("Date: 14 Feb");
+  type("Date", "");
+  expect(button("Save").disabled).toBe(true);
+  type("Date", "2026-02-15");
+  tap("Save");
+  await screen.findByRole("button", { name: /^Food.*15 Feb/ });
+});
+
 it("does not overwrite a friend's change", async () => {
   await startGroup();
   await addExpense("900", "Food");

@@ -34,9 +34,9 @@ export interface Draft {
   exact: Readonly<Record<string, string>>;
 }
 
-/** The draft for "Save + add another". Items on one bill usually have the same payer and percentage. */
+/** The draft for "Save + add another". Items on one bill usually have the same payer, date and percentage. */
 export function nextDraft(group: Group, last: Draft): Draft {
-  const next = newDraft(group, last.paidBy);
+  const next = { ...newDraft(group, last.paidBy), spentOn: last.spentOn };
   return last.extraIn === "percent" ? { ...next, extra: last.extra } : next;
 }
 
@@ -105,6 +105,8 @@ export function readDraft(draft: Draft, group: Group): DraftResult {
     );
   }
   if (!isAmount(amount + extra)) return missing("The amount is too large.");
+  // Empty while a date is being typed. The database takes the years 2000 to 2099.
+  if (!/^20\d\d-/.test(draft.spentOn)) return missing("Choose the date.");
 
   const split =
     draft.split === "equal"

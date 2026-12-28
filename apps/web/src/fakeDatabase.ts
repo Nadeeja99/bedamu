@@ -184,6 +184,7 @@ function isSame(
   return (
     old.title === body.title &&
     old.amount === body.amount &&
+    old.spent_on === body.spent_on &&
     JSON.stringify(old.shares) === JSON.stringify(body.shares)
   );
 }

@@ -20,6 +20,7 @@ import {
   goToStart,
   replaceWithGroup,
 } from "./route.ts";
+import { isApplePhone } from "./saveFile.ts";
 import { newGroup, startGroup } from "./startGroup.ts";
 import {
   forgetGroup,
@@ -252,6 +253,13 @@ function WhoCanEdit({
         forget it after a week without a visit. Anyone who has this link can
         change and delete the group.
       </p>
+      {/* That app has its own storage, so it does not know who owns the group. */}
+      {isApplePhone() && (
+        <p>
+          Adding Bedamu to your home screen? Turn off "Open as Web App" there.
+          Otherwise you cannot edit this group from the icon.
+        </p>
+      )}
       {showLink && <p className="share-message">{link}</p>}
       <button className="secondary" onClick={() => void copy()}>
         Copy my owner link

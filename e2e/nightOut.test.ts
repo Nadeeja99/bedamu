@@ -115,6 +115,15 @@ test("a night out: five items, seen on a second phone, paid and settled", async 
     expect(Math.abs(cents - expected), name).toBeLessThanOrEqual(2);
   }
 
+  // Another day. The newest day is on top, so the first item moves to the end.
+  const dates = expenses.getByRole("button");
+  await dates.filter({ hasText: "Cigarettes" }).click();
+  await owner.getByRole("button", { name: "Date: today" }).click();
+  await owner.getByLabel("Date", { exact: true }).fill("2026-02-14");
+  await owner.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dates.last()).toContainText(/Cigarettes.*14 Feb/s);
+  expect(await readAnswer(owner)).toEqual(payments);
+
   // Someone added by mistake, with a wrong name.
   await owner.getByRole("button", { name: "Add a person" }).click();
   await owner.getByLabel("Name", { exact: true }).fill("Nimla");
