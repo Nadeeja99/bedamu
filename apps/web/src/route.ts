@@ -26,7 +26,8 @@ export function useRoute(): Route {
   if (path === "/privacy") return { page: "privacy" };
   if (path === "/terms") return { page: "terms" };
   if (path !== "/g") return { page: "start" };
-  const codes = hash.slice(1).split("-");
+  // WhatsApp gets the link in italics, between two "_". Some apps may take the last one as part of it.
+  const codes = hash.slice(1).replace(/_$/, "").split("-");
   const [code = "", creatorCode] = codes;
   if (codes.length > 2 || !codes.every(isCode)) return { page: "broken-link" };
   if (creatorCode) return { page: "owner-link", code, creatorCode };

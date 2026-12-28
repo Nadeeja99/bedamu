@@ -1,6 +1,11 @@
 import type { Group } from "@bedamu/shared";
 import { expect, it } from "vitest";
-import { getShareMessage, getWhatsAppLink } from "./shareMessage.ts";
+import {
+  getShareMessage,
+  getWhatsAppLink,
+  toPlainText,
+  toWhatsAppText,
+} from "./shareMessage.ts";
 
 const empty: Group = {
   id: "group",
@@ -15,12 +20,12 @@ const empty: Group = {
 };
 
 it("invites friends to a group without expenses", () => {
-  expect(getShareMessage(empty, "LINK")).toBe(
-    "Night out\nAdd what you paid: LINK",
+  expect(toWhatsAppText(getShareMessage(empty, "LINK"))).toBe(
+    "Night out\n_Add what you paid: LINK_",
   );
   const viewOnly = { ...empty, friends_can_edit: false };
-  expect(getShareMessage(viewOnly, "LINK")).toBe(
-    "Night out\nSee who pays whom: LINK",
+  expect(toWhatsAppText(getShareMessage(viewOnly, "LINK"))).toBe(
+    "Night out\n_See who pays whom: LINK_",
   );
 });
 
@@ -36,8 +41,12 @@ it("says when nobody has to pay", () => {
     version: 1,
     shares: [{ member_id: "a", amount: 50000 }],
   };
-  expect(getShareMessage({ ...empty, expenses: [expense] }, "LINK")).toBe(
-    "Night out: LKR 500.00\nAll settled\nDetails: LINK",
+  const message = getShareMessage({ ...empty, expenses: [expense] }, "LINK");
+  expect(toPlainText(message)).toBe(
+    "Night out: LKR 500.00\n\nAll settled\n\nDetails: LINK",
+  );
+  expect(toWhatsAppText(message)).toBe(
+    "Night out: LKR 500.00\n\n*All settled*\n\n_Details: LINK_",
   );
 });
 

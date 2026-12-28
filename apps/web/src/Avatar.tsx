@@ -1,4 +1,4 @@
-const COLORS = 6;
+import { getInitial, getPersonColor } from "./personColor.ts";
 
 /**
  * A colored circle with the first letter of a name. The name is always written beside it, so screen
@@ -7,10 +7,10 @@ const COLORS = 6;
 export function Avatar({ name, index }: { name: string; index: number }) {
   return (
     <span
-      className={`avatar color-${String(index % COLORS)}`}
+      className={`avatar color-${String(getPersonColor(index))}`}
       aria-hidden="true"
     >
-      {Array.from(name)[0]?.toUpperCase()}
+      {getInitial(name)}
     </span>
   );
 }

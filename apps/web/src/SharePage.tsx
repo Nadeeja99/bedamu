@@ -1,8 +1,15 @@
 import type { Group } from "@bedamu/shared";
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { makeGroupImage } from "./groupImage.ts";
 import { Printout } from "./Printout.tsx";
 import { getGroupLink } from "./route.ts";
-import { getShareMessage, getWhatsAppLink } from "./shareMessage.ts";
+import { savePicture } from "./saveFile.ts";
+import {
+  getShareMessage,
+  getWhatsAppLink,
+  toPlainText,
+  toWhatsAppText,
+} from "./shareMessage.ts";
 
 export function SharePage({
   code,
@@ -20,10 +27,19 @@ export function SharePage({
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(message);
+      await navigator.clipboard.writeText(toPlainText(message));
       setStatus("Copied. Paste it in any chat.");
     } catch {
       setStatus("Could not copy. Select the message above instead.");
+    }
+  }
+
+  async function saveImage() {
+    setStatus("");
+    try {
+      setStatus(await savePicture(await makeGroupImage(group)));
+    } catch {
+      setStatus("Could not save it here. Open this page in Chrome or Safari.");
     }
   }
 
@@ -64,7 +80,20 @@ export function SharePage({
           Back
         </button>
       </header>
-      <p className="share-message">{message}</p>
+      <p className="share-message">
+        {message.map(({ text, style }, index) => (
+          <Fragment key={index}>
+            {index > 0 && "\n"}
+            {style === "bold" ? (
+              <b>{text}</b>
+            ) : style === "italic" ? (
+              <i>{text}</i>
+            ) : (
+              text
+            )}
+          </Fragment>
+        ))}
+      </p>
       <p>
         {group.friends_can_edit
           ? "Anyone with this link can see and change this group."
@@ -72,7 +101,7 @@ export function SharePage({
             ? "Anyone with this link can see this group. Only you can change it. To let friends add expenses, open the menu."
             : "Anyone with this link can see this group. Only the person who started it can change it."}
       </p>
-      <a className="button" href={getWhatsAppLink(message)}>
+      <a className="button" href={getWhatsAppLink(toWhatsAppText(message))}>
         Send with WhatsApp
       </a>
       <button className="secondary" onClick={() => void copy()}>
@@ -80,6 +109,9 @@ export function SharePage({
       </button>
       {group.expenses.length > 0 && (
         <>
+          <button className="secondary" onClick={() => void saveImage()}>
+            Save as image
+          </button>
           <button className="secondary" onClick={savePdf}>
             Save as PDF
           </button>
