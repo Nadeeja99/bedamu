@@ -1,0 +1,21 @@
+# Private planning files (kept on this computer only)
+/docs/
+/CLAUDE.md
+/.claude/
+
+# Dependencies and generated files
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.log
+*.dump
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# macOS
+.DS_Store
