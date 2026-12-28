@@ -1,42 +1,5 @@
 begin;
-set local role postgres;
-set local search_path = public, extensions;
-set local idle_in_transaction_session_timeout = '30s';
-create extension if not exists pgtap with schema extensions;
-select no_plan();
-
--- IDs end in the group's number and the person's letter. Codes repeat one letter 26 times.
-create function pg_temp.id(ending text) returns uuid language sql as $$
-  select ('00000000-0000-4000-8000-' || lpad(ending, 12, '0'))::uuid;
-$$;
-create function pg_temp.fails(call text, status int, code text, description text) returns text
-language plpgsql as $$
-declare
-  message text;
-  detail text;
-begin
-  execute call;
-  return fail(description || ' (no error)');
-exception when others then
-  get stacked diagnostics message = message_text, detail = pg_exception_detail;
-  if sqlstate <> 'PGRST' then
-    return fail(description) || E'\n' || diag(sqlstate || ' ' || message);
-  end if;
-  return is(
-    (detail::jsonb ->> 'status') || ' ' || (message::jsonb ->> 'code'),
-    status || ' ' || code, description);
-end;
-$$;
-create function pg_temp.names(answer jsonb) returns text language sql as $$
-  select string_agg(m ->> 'name', ', ') from jsonb_array_elements(answer -> 'members') m;
-$$;
-create function pg_temp.new_group(no int, link text, creator text) returns jsonb language sql as $$
-  select public.create_group(
-    pg_temp.id(no::text), ' Night out ', 'LKR', repeat(link, 26), repeat(creator, 26),
-    jsonb_build_array(
-      jsonb_build_object('id', pg_temp.id(no || 'a'), 'name', ' Amal '),
-      jsonb_build_object('id', pg_temp.id(no || 'b'), 'name', 'Bimal')));
-$$;
+\ir helpers.psql
 
 -- One call for every function that takes a link code. %L is the link code.
 -- A new function must be added here, or the first test below fails.
@@ -46,10 +9,14 @@ insert into calls values
   ('update_group', 'select public.update_group(%L, 1, ''Changed'', ''USD'')'),
   ('save_member', 'select public.save_member(%L, pg_temp.id(''1a''), ''Changed'', 1)'),
   ('remove_member', 'select public.remove_member(%L, pg_temp.id(''1a''))'),
+  ('save_expense', 'select public.save_expense(%L, pg_temp.id(''e1''), ''Changed'', ''2027-02-15'', 100, ''LKR'', pg_temp.id(''1a''), ''exact'', jsonb_build_array(jsonb_build_object(''member_id'', pg_temp.id(''1a''), ''amount'', 100)))'),
+  ('delete_expense', 'select public.delete_expense(%L, pg_temp.id(''e1''), 1)'),
+  ('restore_expense', 'select public.restore_expense(%L, pg_temp.id(''e1''))'),
+  ('save_payment', 'select public.save_payment(%L, pg_temp.id(''f1''), pg_temp.id(''1a''), pg_temp.id(''1b''), 100, ''LKR'', 1)'),
+  ('undo_payment', 'select public.undo_payment(%L, pg_temp.id(''f1''))'),
   ('reset_link', 'select public.reset_link(%L, repeat(''c'', 26), repeat(''z'', 26))'),
   ('delete_group', 'select public.delete_group(%L, repeat(''c'', 26))');
 grant select on calls to anon;
-grant execute on all functions in schema pg_temp to anon;
 
 select set_eq(
   $$select p.proname::text from pg_proc p
@@ -73,7 +40,7 @@ set local role anon;
 select is(
   pg_temp.new_group(1, 'a', 'c') - 'id',
   jsonb_build_object(
-    'name', 'Night out', 'currency', 'LKR', 'version', 1, 'expense_version', 0,
+    'name', 'Night out', 'currency', 'LKR', 'version', 1, 'expense_version', 0, 'expenses', '[]'::jsonb, 'payments', '[]'::jsonb,
     'members', jsonb_build_array(
       jsonb_build_object('id', pg_temp.id('1a'), 'name', 'Amal'),
       jsonb_build_object('id', pg_temp.id('1b'), 'name', 'Bimal'))),
@@ -119,7 +86,7 @@ from calls c cross join (values
   ('null', 'a missing creator code')
 ) w (code, description)
 where c.name in ('reset_link', 'delete_group');
-select is(public.get_group(repeat('a', 26)) - 'members' - 'id',
+select is(public.get_group(repeat('a', 26)) - '{id,members,expenses,payments}'::text[],
   '{"name": "Night out", "currency": "LKR", "version": 1, "expense_version": 0}',
   'none of these attempts changed the group');
 
@@ -131,7 +98,7 @@ select is(pg_temp.names(public.save_member(repeat('b', 26), pg_temp.id('1a'), 'C
 select is(pg_temp.names(public.get_group(repeat('a', 26))), 'Amal, Bimal', 'the other group stays the same');
 
 -- Renaming, currency and people
-select is(public.update_group(repeat('a', 26), 1, ' Dinner ', 'USD') - 'members' - 'id',
+select is(public.update_group(repeat('a', 26), 1, ' Dinner ', 'USD') - '{id,members,expenses,payments}'::text[],
   '{"name": "Dinner", "currency": "USD", "version": 2, "expense_version": 0}',
   'renames the group and changes its currency');
 select is(public.update_group(repeat('a', 26), 1, 'Dinner', 'USD') ->> 'version', '2', 'repeating it changes nothing');
@@ -169,7 +136,7 @@ select pg_temp.fails($$select public.update_group(repeat('b', 26), 2, 'Night out
 select is(public.update_group(repeat('b', 26), 2, 'Lunch', 'LKR') ->> 'name', 'Lunch', 'the group can still be renamed');
 
 set local role postgres;
-update private.expenses set deleted_at = now();
+update private.expenses set deleted_at = now() where group_id = pg_temp.id('2');
 insert into private.payments (group_id, id, from_member_id, to_member_id, amount, currency, expense_version)
 values (pg_temp.id('2'), pg_temp.id('f1'), pg_temp.id('2b'), pg_temp.id('2a'), 100, 'LKR', 1);
 set local role anon;
@@ -178,7 +145,7 @@ select pg_temp.fails($$select public.remove_member(repeat('b', 26), pg_temp.id('
 select pg_temp.fails($$select public.update_group(repeat('b', 26), 3, 'Lunch', 'USD')$$, 409, 'currency_in_use', 'the currency cannot change once there is a payment');
 
 set local role postgres;
-update private.payments set deleted_at = now();
+update private.payments set deleted_at = now() where group_id = pg_temp.id('2');
 set local role anon;
 select is(public.update_group(repeat('b', 26), 3, 'Lunch', 'USD') ->> 'currency', 'USD', 'the currency can change after everything was deleted');
 
@@ -193,7 +160,7 @@ select pg_temp.fails($$select public.reset_link(repeat('g', 26), repeat('c', 26)
 
 -- Opening keeps a group from being cleaned up
 set local role postgres;
-update private.groups set last_opened_at = now() - interval '300 days';
+update private.groups set last_opened_at = now() - interval '300 days' where id = pg_temp.id('1');
 set local role anon;
 select isnt(public.get_group(repeat('g', 26)), null, 'opens the group with the new link');
 set local role postgres;

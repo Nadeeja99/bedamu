@@ -1,0 +1,42 @@
+-- Shared by the function tests. Not a test itself, so its name does not end in ".sql".
+set local role postgres;
+set local search_path = public, extensions;
+-- If the connection drops, let go of the tables soon.
+set local idle_in_transaction_session_timeout = '30s';
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+
+-- IDs end in the group's number and the person's letter. Codes repeat one letter 26 times.
+create function pg_temp.id(ending text) returns uuid language sql as $$
+  select ('00000000-0000-4000-8000-' || lpad(ending, 12, '0'))::uuid;
+$$;
+create function pg_temp.fails(call text, status int, code text, description text) returns text
+language plpgsql as $$
+declare
+  message text;
+  detail text;
+begin
+  execute call;
+  return fail(description || ' (no error)');
+exception when others then
+  get stacked diagnostics message = message_text, detail = pg_exception_detail;
+  if sqlstate <> 'PGRST' then
+    return fail(description) || E'\n' || diag(sqlstate || ' ' || message);
+  end if;
+  return is(
+    (detail::jsonb ->> 'status') || ' ' || (message::jsonb ->> 'code'),
+    status || ' ' || code, description);
+end;
+$$;
+create function pg_temp.names(answer jsonb) returns text language sql as $$
+  select string_agg(m ->> 'name', ', ') from jsonb_array_elements(answer -> 'members') m;
+$$;
+create function pg_temp.new_group(no int, link text, creator text) returns jsonb language sql as $$
+  select public.create_group(
+    pg_temp.id(no::text), ' Night out ', 'LKR', repeat(link, 26), repeat(creator, 26),
+    jsonb_build_array(
+      jsonb_build_object('id', pg_temp.id(no || 'a'), 'name', ' Amal '),
+      jsonb_build_object('id', pg_temp.id(no || 'b'), 'name', 'Bimal')));
+$$;
+
+grant execute on all functions in schema pg_temp to anon;
