@@ -297,7 +297,7 @@ button:disabled {
   color: var(--maroon);
 }
 
-.top-bar .quiet {
+.top-bar nav {
   margin-right: -0.5rem;
 }
 
@@ -875,16 +875,16 @@ a.quiet {
   min-height: 2.75rem;
 }
 
-.privacy-link {
+.about {
   align-self: center;
 }
 
-.privacy section {
+.text-page section {
   display: grid;
   gap: 0.5rem;
 }
 
-.privacy section ul {
+.text-page section ul {
   display: grid;
   gap: 0.5rem;
   padding-left: 1.25rem;
@@ -1103,7 +1103,7 @@ a.quiet {
     grid-column: 1 / -1;
   }
 
-  .privacy {
+  .text-page {
     max-width: 46rem;
     min-height: 0;
     margin: 2rem auto;

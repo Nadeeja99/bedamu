@@ -9,6 +9,7 @@ type Form = string | null;
 export type Route =
   | { page: "start" }
   | { page: "privacy" }
+  | { page: "terms" }
   | { page: "broken-link" }
   | { page: "owner-link"; code: string; creatorCode: string }
   | { page: "group"; code: string; form: Form };
@@ -23,6 +24,7 @@ export function useRoute(): Route {
   ) as [string, string, string];
 
   if (path === "/privacy") return { page: "privacy" };
+  if (path === "/terms") return { page: "terms" };
   if (path !== "/g") return { page: "start" };
   const codes = hash.slice(1).split("-");
   const [code = "", creatorCode] = codes;

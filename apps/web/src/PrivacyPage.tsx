@@ -1,18 +1,12 @@
 import { APP_NAME } from "@bedamu/shared";
 import { ConfirmButton } from "./ConfirmButton.tsx";
-import { CONTACT_EMAIL } from "./config.ts";
 import { deleteMyData } from "./deleteMyData.ts";
 import { goToStart } from "./route.ts";
+import { ContactLink, TextPage } from "./TextPage.tsx";
 
 export function PrivacyPage() {
   return (
-    <main className="page privacy">
-      <header className="bar">
-        <h1>Privacy</h1>
-        <a className="quiet" href="/">
-          Start page
-        </a>
-      </header>
+    <TextPage title="Privacy" lastChanged="28 December 2026">
       <p>
         {APP_NAME} needs no account, email address or phone number. It shows no
         ads and uses no tracking by other companies. We do not sell your data.
@@ -95,11 +89,11 @@ export function PrivacyPage() {
       <section>
         <h2>Questions</h2>
         <p>
-          Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> to
-          ask about your data, or to have it corrected or deleted.
+          Write to <ContactLink /> to ask about your data, or to have it
+          corrected or deleted. The rules for using {APP_NAME} are in the{" "}
+          <a href="/terms">terms</a>.
         </p>
       </section>
-      <p>Last changed on 28 December 2026.</p>
-    </main>
+    </TextPage>
   );
 }
