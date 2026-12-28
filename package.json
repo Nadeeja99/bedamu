@@ -17,6 +17,7 @@
     "format": "prettier --write .",
     "test": "vitest",
     "test:browser": "playwright test",
+    "test:load": "node load/loadTest.ts",
     "db:push": "supabase db push --remote"
   },
   "devDependencies": {
