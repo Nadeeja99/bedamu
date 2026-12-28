@@ -20,6 +20,7 @@ export interface Notice {
 interface GroupViewProps {
   code: string;
   group: Group;
+  isOwner: boolean;
   /** Friends may only be allowed to look. */
   canEdit: boolean;
   offline: boolean;
@@ -47,6 +48,7 @@ interface GroupViewProps {
 export function GroupView({
   code,
   group,
+  isOwner,
   canEdit,
   offline,
   busy,
@@ -162,6 +164,12 @@ export function GroupView({
             </section>
           )}
         </div>
+        {/* Not beside an open form, because leaving the page would lose what was typed. */}
+        {!isOwner && hasExpenses && !panel && (
+          <a className="quiet split-own" href="/">
+            Split your own bill
+          </a>
+        )}
       </div>
 
       {panel ?? (

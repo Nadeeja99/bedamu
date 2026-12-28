@@ -14,6 +14,26 @@
       content="Add people, add what was paid, see who pays whom. No sign-up."
     />
     <title>Bedamu: split any bill</title>
+    <!--
+      The card that chat apps show for a link. It is the same for every group, so it never shows names
+      or amounts. There is no "og:url", because some apps open that instead of the link that was sent,
+      and it would not open the group. The picture needs the full address of the app.
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bedamu" />
+    <meta property="og:title" content="Bedamu: split any bill" />
+    <meta
+      property="og:description"
+      content="See who pays whom. No app, no sign-up."
+    />
+    <meta
+      property="og:image"
+      content="https://bedamu.nhplabs.workers.dev/preview.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Bedamu: see who pays whom" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>

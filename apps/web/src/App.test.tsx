@@ -696,6 +696,22 @@ it("lets a friend see everything, but change nothing", async () => {
   expect(screen.queryByRole("button", { name: /link|Delete/ })).toBeNull();
 });
 
+it("invites friends to split their own bill, but not the owner", async () => {
+  const invite = () =>
+    screen.queryByRole("link", { name: "Split your own bill" });
+  await startGroup();
+  await addExpense("900", "Food");
+  expect(invite()).toBeNull();
+
+  openAsFriend();
+  await screen.findByText(VIEW_ONLY);
+  expect(invite()?.getAttribute("href")).toBe("/");
+
+  tap("Bimal");
+  await screen.findByRole("heading", { name: "Pays LKR 300.00" });
+  expect(invite()).toBeNull();
+});
+
 it("lets friends edit when the owner allows it, until the owner stops it", async () => {
   await openMenu();
   const friendsCanEdit = () =>
