@@ -106,11 +106,13 @@ describe("addInProportion", () => {
       const pairs = amounts
         .map((amount, index) => [amount, result[index] ?? NaN] as const)
         .sort(([a], [b]) => a - b);
-      for (const [index, [amount, pays]] of pairs.entries()) {
+      // One "expect" for each bill. One for each person takes seconds on a slow computer.
+      const wrong = pairs.filter(([amount, pays], index) => {
         const [lessOrdered, lessPays] = pairs[index - 1] ?? [0, 0];
-        if (amount > lessOrdered) expect(pays).toBeGreaterThanOrEqual(lessPays);
-        expect(pays).toBeGreaterThanOrEqual(amount);
-      }
+        const isFair = amount === lessOrdered || pays >= lessPays;
+        return !(isFair && pays >= amount);
+      });
+      expect(wrong).toEqual([]);
     }
   });
 });

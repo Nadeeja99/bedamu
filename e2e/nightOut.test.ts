@@ -195,6 +195,13 @@ test("a night out: five items, seen on a second phone, paid and settled", async 
   await owner.getByRole("link", { name: "Night out" }).click();
   await expect(owner.getByText(/^All settled/)).toBeVisible();
 
+  // The friend is on the start page, and clears the list.
+  await friend
+    .getByRole("button", { name: "Remove Night out from this list" })
+    .click();
+  await friend.getByRole("button", { name: /^Yes, remove it/ }).click();
+  await expect(friend.getByRole("link", { name: "Night out" })).toHaveCount(0);
+
   const code = new URL(link).hash.slice(1);
   expect(code).toMatch(/^[a-z2-7]{26}$/);
   // The part after "#" stays in the browser.

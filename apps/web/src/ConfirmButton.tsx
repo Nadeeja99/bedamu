@@ -6,12 +6,15 @@ export function ConfirmButton({
   label,
   explanation,
   confirmLabel,
+  small = false,
   onConfirm,
 }: {
   label: string;
   explanation: string;
   confirmLabel: string;
-  onConfirm: () => Promise<void>;
+  /** Shows only a cross, for a row in a list. Screen readers still get the label. */
+  small?: boolean;
+  onConfirm: () => Promise<void> | void;
 }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,12 +34,13 @@ export function ConfirmButton({
   if (!asking) {
     return (
       <button
-        className="secondary"
+        className={small ? "quiet cross" : "secondary"}
+        aria-label={small ? label : undefined}
         onClick={() => {
           setAsking(true);
         }}
       >
-        {label}
+        {small ? "×" : label}
       </button>
     );
   }
