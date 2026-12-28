@@ -1,12 +1,12 @@
-import { APP_NAME, CURRENCIES, type Group } from "@bedamu/shared";
+import { APP_NAME, type Group } from "@bedamu/shared";
 import { useRef, useState, type SubmitEvent } from "react";
 import { createGroup, toProblem, type NewGroup } from "./api.ts";
 import { newCode } from "./codes.ts";
+import { CurrencyField } from "./CurrencyField.tsx";
 import { guessCurrency } from "./currencyGuess.ts";
 import { longDate } from "./dates.ts";
+import { MyGroups } from "./MyGroups.tsx";
 import { rememberGroup } from "./storage.ts";
-
-const currencyNames = new Intl.DisplayNames("en", { type: "currency" });
 
 export function StartPage({
   onCreated,
@@ -139,22 +139,7 @@ export function StartPage({
             maxLength={80}
           />
         </div>
-        <div>
-          <label htmlFor="currency">Currency</label>
-          <select
-            id="currency"
-            value={currency}
-            onChange={(event) => {
-              setCurrency(event.target.value);
-            }}
-          >
-            {CURRENCIES.map((code) => (
-              <option key={code} value={code}>
-                {code} {currencyNames.of(code)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <CurrencyField value={currency} onChange={setCurrency} />
       </div>
 
       <p className="problem" role="alert">
@@ -163,6 +148,7 @@ export function StartPage({
       <button className="button" disabled={busy} onClick={() => void start()}>
         {busy ? "Starting..." : "Add the first expense"}
       </button>
+      <MyGroups />
     </main>
   );
 }

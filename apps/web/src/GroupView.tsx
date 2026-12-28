@@ -7,15 +7,9 @@ import {
   type Group,
   type PaymentLine,
 } from "@bedamu/shared";
-import type { ExpenseInput } from "./api.ts";
 import { shortDate, today } from "./dates.ts";
 import { People } from "./People.tsx";
-
-/** A new expense that is on its way, or could not be saved. */
-export interface Unsaved {
-  expense: ExpenseInput;
-  problem: string | null;
-}
+import type { Unsent } from "./useUnsent.ts";
 
 export interface Notice {
   text: string;
@@ -28,14 +22,17 @@ interface GroupViewProps {
   offline: boolean;
   /** A payment is being saved. */
   busy: boolean;
-  unsaved: Unsaved[];
+  /** New expenses that are not in the group yet, oldest first. */
+  unsent: Unsent[];
+  /** The last attempt to send one failed. */
+  noSignal: boolean;
   notice: Notice | null;
   onOpen: (form: string) => void;
   onChanged: (group: Group) => void;
   onPaid: (line: PaymentLine) => void;
   onUndoPaid: (paymentId: string) => void;
-  onRetry: (expense: ExpenseInput) => void;
-  onDiscard: (id: string) => void;
+  onRetry: (expenseId: string) => void;
+  onDiscard: (expenseId: string) => void;
   onDismiss: () => void;
 }
 
@@ -44,7 +41,8 @@ export function GroupView({
   group,
   offline,
   busy,
-  unsaved,
+  unsent,
+  noSignal,
   notice,
   onOpen,
   onChanged,
@@ -62,6 +60,15 @@ export function GroupView({
     <main className="page group">
       <header>
         <div className="bar">
+          <button
+            className="menu-button"
+            aria-label="Menu"
+            onClick={() => {
+              onOpen("menu");
+            }}
+          >
+            <span aria-hidden="true">☰</span>
+          </button>
           <h1>{group.name}</h1>
           <button
             className="secondary"
@@ -134,29 +141,36 @@ export function GroupView({
         </div>
 
         <ul className="expenses">
-          {unsaved.map(({ expense, problem }) => (
-            <li key={expense.id} className="unsaved">
+          {unsent.toReversed().map(({ expense, refusal }) => (
+            <li key={expense.id} className="unsent">
               <div className="expense">
                 <span className="title">{expense.title || "Expense"}</span>
                 <span className="money">
                   {formatMoney(expense.amount, expense.currency)}
                 </span>
                 <span className="detail" role="status">
-                  {problem ? `Not saved. ${problem}` : "Saving..."}
+                  {refusal
+                    ? `Not saved. ${refusal}`
+                    : noSignal
+                      ? "Waiting to send. Not counted yet."
+                      : "Saving..."}
                 </span>
               </div>
-              {problem && (
+              {(refusal ?? noSignal) && (
                 <div className="row">
-                  <button
-                    className="secondary"
-                    onClick={() => {
-                      onRetry(expense);
-                    }}
-                  >
-                    Try again
-                  </button>
+                  {refusal && (
+                    <button
+                      className="secondary"
+                      onClick={() => {
+                        onRetry(expense.id);
+                      }}
+                    >
+                      Try again
+                    </button>
+                  )}
                   <button
                     className="quiet"
+                    aria-label={`Remove ${expense.title || "expense"}`}
                     onClick={() => {
                       onDiscard(expense.id);
                     }}

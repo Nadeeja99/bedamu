@@ -148,18 +148,136 @@ it("keeps Save off until exact amounts add up", async () => {
   });
 });
 
-it("keeps an expense that could not be sent, and sends the same one again", async () => {
-  await startGroup();
-  type(/^Amount/, "900");
+const goOnline = () => {
+  database.offline = false;
+  act(() => {
+    window.dispatchEvent(new Event("online"));
+  });
+};
+
+/** Closes the page and opens the same address again. */
+const reload = () => {
+  cleanup();
+  render(<App />);
+};
+
+async function addWithoutSignal(amount: string) {
+  type(/^Amount/, amount);
   database.offline = true;
   tap("Save");
-  await screen.findByText(/^Not saved/);
+  await screen.findByText(/^Waiting to send/);
+}
 
+it("sends an expense once when the signal returns", async () => {
+  await startGroup();
+  await addWithoutSignal("900");
+  goOnline();
+
+  await screen.findByText("Amal paid, shared by all");
+  expect(screen.queryByText(/^Waiting to send/)).toBeNull();
+  goOnline();
+  expect(saves()).toHaveLength(1);
+});
+
+it("sends an expense after the page was closed and opened again", async () => {
+  await startGroup();
+  await addWithoutSignal("900");
+  cleanup();
   database.offline = false;
-  tap("Try again");
+  render(<App />);
+
+  await screen.findByText("Amal paid, shared by all");
+  expect(database.getGroup()?.expenses).toHaveLength(1);
+  reload();
   await screen.findByText("Amal paid, shared by all");
   expect(saves()).toHaveLength(1);
+});
+
+it("keeps the order of several unsent expenses", async () => {
+  await startGroup();
+  database.offline = true;
+  for (const title of ["First", "Second", "Third"]) {
+    type(/^Amount/, "900");
+    type(/^For/, title);
+    tap("Save + add another");
+  }
+  // Let the first attempt fail.
+  await act(() => Promise.resolve());
+  goOnline();
+
+  await waitFor(() => {
+    expect(saves().map(({ body }) => body.title)).toEqual([
+      "First",
+      "Second",
+      "Third",
+    ]);
+  });
+});
+
+it("saves one expense for a double tap, and stays in the group", async () => {
+  await startGroup();
+  type(/^Amount/, "900");
+  const save = button("Save");
+  fireEvent.click(save);
+  fireEvent.click(save);
+
+  await screen.findByText("Amal paid, shared by all");
+  expect(saves()).toHaveLength(1);
+  expect(location.pathname).toBe("/g");
+});
+
+it("does not add an expense twice when only the reply was lost", async () => {
+  await startGroup();
+  type(/^Amount/, "900");
+  database.loseNextReply = true;
+  tap("Save");
+  await screen.findByText(/^Waiting to send/);
+  goOnline();
+
+  await screen.findByText("Amal paid, shared by all");
   expect(database.getGroup()?.expenses).toHaveLength(1);
+});
+
+it("does not bring back an expense that a friend deleted or changed since", async () => {
+  await startGroup();
+  type(/^Amount/, "900");
+  database.loseNextReply = true;
+  tap("Save");
+  await screen.findByText(/^Waiting to send/);
+  database.change((group) => ({
+    ...group,
+    expenses: group.expenses.map((expense) => ({
+      ...expense,
+      title: "Dinner",
+      version: 2,
+    })),
+  }));
+  goOnline();
+
+  await screen.findByRole("button", { name: /^Dinner/ });
+  expect(screen.queryByText(/^Not saved/)).toBeNull();
+  expect(screen.queryByText(/^Waiting to send/)).toBeNull();
+  expect(Object.keys(localStorage).join()).not.toContain("unsent");
+});
+
+it("says why an expense was refused, and does not send it again by itself", async () => {
+  await startGroup();
+  await addWithoutSignal("900");
+  let tries = 0;
+  vi.stubGlobal("fetch", (url: string, options: RequestInit) => {
+    if (!url.endsWith("save_expense")) return database.fetch(url, options);
+    tries += 1;
+    return Promise.resolve(
+      Response.json({ code: "currency_changed" }, { status: 409 }),
+    );
+  });
+  goOnline();
+  await screen.findByText(/^Not saved. The group now uses another currency/);
+  goOnline();
+  expect(tries).toBe(1);
+
+  tap("Remove expense");
+  expect(screen.queryByText(/^Not saved/)).toBeNull();
 });
 
 it("edits, deletes and brings back an expense", async () => {
@@ -345,4 +463,120 @@ it("shares the same amounts as the screen, with the link", async () => {
     `whatsapp://send?text=${encodeURIComponent(message)}`,
   );
   expect(screen.getByText(/Anyone with this link/)).toBeDefined();
+});
+
+/** Opens the menu of a group that has no expenses. */
+async function openMenu() {
+  await startGroup();
+  tap("Cancel");
+  await screen.findByText("Add an expense to see who pays whom.");
+  tap("Menu");
+  await screen.findByRole("heading", { name: "Menu" });
+}
+
+it("renames the group, also when a friend changed something else", async () => {
+  await openMenu();
+  database.change((group) => ({
+    ...group,
+    members: [...group.members, { id: "dilini", name: "Dilini" }],
+  }));
+  type("Group name", "Night out");
+  tap("Save");
+
+  await screen.findByRole("heading", { name: "Night out" });
+  expect(database.getGroup()?.members).toHaveLength(4);
+});
+
+it("does not overwrite a friend's new name", async () => {
+  await openMenu();
+  database.change((group) => ({ ...group, name: "Birthday" }));
+  type("Group name", "Night out");
+  tap("Save");
+
+  await screen.findByText("Someone else changed this first.");
+  expect(database.getGroup()?.name).toBe("Birthday");
+});
+
+it("changes the currency only before the first expense", async () => {
+  await openMenu();
+  type("Currency", "USD");
+  tap("Save");
+  await waitFor(() => {
+    expect(database.getGroup()?.currency).toBe("USD");
+  });
+  tap("Add expense");
+  await screen.findByLabelText("Amount in USD");
+  await addExpense("9", "Food");
+  tap("Menu");
+  await screen.findByRole("heading", { name: "Menu" });
+  expect(screen.queryByLabelText("Currency")).toBeNull();
+});
+
+it("asks before resetting the link, then shows the new one to share", async () => {
+  await openMenu();
+  const oldCode = location.hash;
+  tap("Reset the link");
+  expect(screen.getByText(/stops working for everyone/)).toBeDefined();
+  tap("Cancel");
+  expect(location.hash).toBe(oldCode);
+
+  tap("Reset the link");
+  tap("Yes, reset the link");
+  await screen.findByRole("heading", { name: "Share" });
+  expect(location.hash).toMatch(/^#[a-z2-7]{26}$/);
+  expect(location.hash).not.toBe(oldCode);
+  expect(screen.getByText(new RegExp(location.hash))).toBeDefined();
+
+  // This browser can still manage the group, and Back leads to the group.
+  tap("Back");
+  await screen.findByText("Add an expense to see who pays whom.");
+  tap("Menu");
+  await screen.findByRole("button", { name: "Reset the link" });
+});
+
+it("finds the group again when the reply to a reset was lost", async () => {
+  await openMenu();
+  const oldCode = location.hash;
+  tap("Reset the link");
+  database.loseNextReply = true;
+  tap("Yes, reset the link");
+  await screen.findByText(/No connection/);
+  reload();
+
+  await waitFor(() => {
+    expect(location.hash).not.toBe(oldCode);
+  });
+  await screen.findByRole("button", { name: "Share" });
+});
+
+it("deletes the group only after asking, and forgets it", async () => {
+  await openMenu();
+  tap("Delete the group");
+  expect(database.getGroup()).not.toBeNull();
+  tap("Yes, delete it for everyone");
+
+  await screen.findByRole("heading", { name: "Split any bill" });
+  expect(database.getGroup()).toBeNull();
+  expect(localStorage.getItem("groups")).toBe("[]");
+});
+
+it("offers reset and delete only to the browser that started the group", async () => {
+  await openMenu();
+  localStorage.clear();
+  reload();
+  await screen.findByRole("heading", { name: "Menu" });
+
+  expect(screen.queryByRole("button", { name: "Reset the link" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Delete the group" })).toBeNull();
+});
+
+it("lists the groups that were opened before", async () => {
+  await startGroup();
+  const link = `/g${location.hash}`;
+  cleanup();
+  history.replaceState(null, "", "/");
+  render(<App />);
+
+  const list = screen.getByRole("region", { name: "My groups" });
+  expect(within(list).getByRole("link").getAttribute("href")).toBe(link);
 });

@@ -4,9 +4,19 @@ import type { ExpenseInput, NewGroup } from "./api.ts";
 /** Stands in for the online database in tests. It keeps one group. */
 export function createFakeDatabase() {
   let group: Group | null = null;
+  let linkCode: unknown;
+  let creatorCode: unknown;
   const deleted = new Map<string, Group["expenses"][number]>();
   const calls: { name: string; body: Record<string, unknown> }[] = [];
-  const fake = { calls, offline: false, change, getGroup: () => group, fetch };
+  const fake = {
+    calls,
+    offline: false,
+    /** Saves the next request, but the phone never hears about it. */
+    loseNextReply: false,
+    change,
+    getGroup: () => group,
+    fetch,
+  };
 
   /** Changes to expenses also move the version that payments are compared with. */
   function changeExpenses(expenses: Group["expenses"]): Group {
@@ -28,6 +38,8 @@ export function createFakeDatabase() {
     if (name === "record_event") return null;
     if (name === "create_group") {
       const input = body as unknown as NewGroup;
+      linkCode = input.code;
+      creatorCode = input.creator_code;
       group = {
         id: input.id,
         name: input.name,
@@ -40,7 +52,27 @@ export function createFakeDatabase() {
       };
       return group;
     }
-    if (!group) return fail("not_found");
+    if (name === "reset_link" && body.creator_code === creatorCode) {
+      if (body.code !== linkCode && body.new_code !== linkCode) {
+        return fail("not_found");
+      }
+      linkCode = body.new_code;
+      return change((now) => now);
+    }
+    if (!group || body.code !== linkCode) return fail("not_found");
+    if (name === "delete_group") {
+      if (body.creator_code !== creatorCode) return fail("not_found");
+      group = null;
+      return null;
+    }
+    if (name === "update_group") {
+      if (body.version !== group.version) return fail("stale");
+      return change((now) => ({
+        ...now,
+        name: String(body.name),
+        currency: String(body.currency),
+      }));
+    }
     if (name === "get_group")
       return body.since === group.version ? null : group;
     if (name === "save_member") {
@@ -78,9 +110,13 @@ export function createFakeDatabase() {
     if (name === "restore_expense") {
       const expense = deleted.get(id);
       if (!expense) return fail("not_found");
+      deleted.delete(id);
       return changeExpenses([expense, ...others]);
     }
-    if (body.version !== null && !old) return fail("not_found");
+    if ((body.version !== null && !old) || deleted.has(id)) {
+      return fail("not_found");
+    }
+    if (name === "save_expense" && old && isSame(old, body)) return group;
     if (old && body.version !== old.version) return fail("stale");
     if (name === "delete_expense" && old) {
       deleted.set(id, old);
@@ -97,12 +133,27 @@ export function createFakeDatabase() {
     const body = JSON.parse(options.body as string) as Record<string, unknown>;
     calls.push({ name, body });
     const result = run(name, body);
+    if (fake.loseNextReply) {
+      fake.loseNextReply = false;
+      return Promise.reject(new TypeError("offline"));
+    }
     return Promise.resolve(
       result instanceof Response ? result : Response.json(result),
     );
   }
 
   return fake;
+}
+
+function isSame(
+  old: Group["expenses"][number],
+  body: Record<string, unknown>,
+): boolean {
+  return (
+    old.title === body.title &&
+    old.amount === body.amount &&
+    JSON.stringify(old.shares) === JSON.stringify(body.shares)
+  );
 }
 
 function fail(code: string): Response {
