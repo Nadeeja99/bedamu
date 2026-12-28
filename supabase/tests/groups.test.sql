@@ -14,6 +14,7 @@ insert into calls values
   ('restore_expense', 'select public.restore_expense(%L, pg_temp.id(''e1''))'),
   ('save_payment', 'select public.save_payment(%L, pg_temp.id(''f1''), pg_temp.id(''1a''), pg_temp.id(''1b''), 100, ''LKR'', 1)'),
   ('undo_payment', 'select public.undo_payment(%L, pg_temp.id(''f1''))'),
+  ('record_event', 'select public.record_event(%L, gen_random_uuid(), ''expense_added'', gen_random_uuid())'),
   ('reset_link', 'select public.reset_link(%L, repeat(''c'', 26), repeat(''z'', 26))'),
   ('delete_group', 'select public.delete_group(%L, repeat(''c'', 26))');
 grant select on calls to anon;

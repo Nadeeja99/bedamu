@@ -1,0 +1,496 @@
+/* Maroon and marigold. The answer, who pays whom, is the only large block of color. */
+:root {
+  --maroon: #6a1736;
+  --maroon-dark: #521029;
+  --marigold: #ffc247;
+  --ink: #241a20;
+  --soft-ink: #66575f;
+  --line: #d9cfd5;
+  --field-line: #8d7c86;
+  --tint: #f3e7ec;
+  --page: #faf8f9;
+  --white: #ffffff;
+  --radius: 12px;
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--page);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+h1,
+h2,
+.brand,
+.money,
+.amount input {
+  font-family: ui-rounded, system-ui, sans-serif;
+}
+
+h1 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 30rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.message {
+  justify-content: center;
+}
+
+/* Controls */
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* 16px or more, because iPhones zoom in on smaller fields. */
+input:not([type="radio"]),
+select {
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+input::placeholder {
+  color: var(--soft-ink);
+  opacity: 1;
+}
+
+label,
+legend {
+  display: block;
+  margin-bottom: 0.375rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+button,
+.button {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.button,
+.secondary {
+  padding: 0.5rem 1rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.25rem;
+  color: var(--white);
+  background: var(--maroon);
+}
+
+.button:hover {
+  background: var(--maroon-dark);
+}
+
+.secondary {
+  color: var(--maroon);
+  background: var(--white);
+  box-shadow: inset 0 0 0 2px var(--maroon);
+}
+
+.quiet {
+  padding: 0 0.5rem;
+  font-weight: 600;
+  color: var(--maroon);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+button:disabled {
+  color: var(--soft-ink);
+  background: var(--line);
+  box-shadow: none;
+  cursor: default;
+}
+
+.quiet:disabled {
+  background: none;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.bar .quiet,
+.heading .quiet {
+  margin-right: -0.5rem;
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.row button {
+  flex: none;
+}
+
+.problem {
+  font-weight: 600;
+  color: #a3122a;
+}
+
+.problem:empty {
+  display: none;
+}
+
+.money {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* People */
+
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  overflow-wrap: anywhere;
+  text-align: left;
+  background: var(--tint);
+}
+
+li.chip {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+}
+
+.chip.add {
+  justify-content: center;
+  padding: 0;
+  font-size: 1.375rem;
+  color: var(--maroon);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+}
+
+.chip[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--white);
+  background: var(--maroon);
+}
+
+.chip[aria-pressed="false"] {
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+}
+
+/* Start */
+
+.intro {
+  margin-top: 1rem;
+}
+
+.brand {
+  font-weight: 800;
+  color: var(--maroon);
+}
+
+.intro h1 {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 2.25rem;
+}
+
+.options {
+  display: grid;
+  gap: 1rem;
+}
+
+/* Group */
+
+.group header {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.group .people {
+  align-items: center;
+}
+
+.offline {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--marigold);
+}
+
+.answer {
+  padding: 1rem;
+  border-radius: 20px;
+  color: var(--white);
+  background: var(--maroon);
+}
+
+.answer h2 {
+  margin-bottom: 0.25rem;
+  color: var(--marigold);
+}
+
+.answer li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  padding: 0.625rem 0;
+}
+
+.answer li + li {
+  border-top: 1px dashed #b27a90;
+}
+
+.answer li > span {
+  overflow-wrap: anywhere;
+}
+
+.answer .money {
+  margin-left: auto;
+  font-size: 1.25rem;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.expenses li {
+  border-bottom: 1px solid var(--line);
+}
+
+.expense {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.75rem;
+  width: 100%;
+  padding: 0.625rem 0;
+  border-radius: 0;
+  text-align: left;
+}
+
+.expense .title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.expense .detail {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+  color: var(--soft-ink);
+}
+
+.unsaved .row {
+  padding-bottom: 0.625rem;
+}
+
+.group footer {
+  display: grid;
+  gap: 0.5rem;
+  margin: auto -1rem -1rem;
+  padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+  background: var(--page);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.875rem;
+  border-radius: var(--radius);
+  background: var(--marigold);
+}
+
+.notice span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.notice .quiet {
+  color: var(--ink);
+}
+
+/* Expense form */
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.expense-form {
+  display: grid;
+  gap: 1.125rem;
+}
+
+.amount input {
+  min-height: 4rem;
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+.split legend {
+  margin: 0;
+}
+
+.split label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin: 0;
+  font-weight: 400;
+}
+
+.split input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--maroon);
+}
+
+.exact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.exact .row {
+  align-items: center;
+}
+
+.exact .row label {
+  flex: 1;
+  margin: 0;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.exact .row input {
+  width: 9rem;
+  text-align: right;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 -1rem -1rem;
+  padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+  background: var(--page);
+}
+
+.actions p {
+  width: 100%;
+  font-weight: 600;
+}
+
+.actions button {
+  flex: 1 1 8rem;
+  width: auto;
+  min-height: 3.25rem;
+}
+
+.actions .secondary {
+  flex: 2 1 auto;
+}
+
+.delete {
+  justify-self: center;
+}
+
+/* Zoomed in, the screen is too small to keep the buttons in view all the time. */
+@media (min-width: 18rem) {
+  /* A field that gets the focus must not end up behind the buttons. */
+  :root {
+    scroll-padding-bottom: 8rem;
+  }
+
+  .actions,
+  .group footer {
+    position: sticky;
+    bottom: 0;
+  }
+}
