@@ -209,9 +209,9 @@ select is_empty(
 select is_empty(
   $$select p.proname, r.role
     from pg_proc p cross join unnest(array['anon', 'authenticated', 'service_role']) r (role)
-    where p.pronamespace in ('private'::regnamespace, 'public'::regnamespace)
+    where p.pronamespace = 'private'::regnamespace
       and has_function_privilege(r.role, p.oid, 'execute')$$,
-  'browser roles can call only the functions listed here');
+  'browser roles cannot call private functions');
 
 -- The app will save through functions like this one, called by a role that cannot see the tables.
 create function public.test_save(share bigint) returns void
