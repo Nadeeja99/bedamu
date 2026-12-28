@@ -52,6 +52,7 @@ Open http://localhost:5173. It uses the online database, so groups you make ther
 | `pnpm format`       | Fixes formatting                                                                      |
 | `pnpm test`         | Runs the tests again whenever files change                                            |
 | `pnpm test:browser` | Runs the night out in Chrome on two devices. It needs a temporary database, see below |
+| `pnpm test:load`    | Acts as 100 people for one minute. It needs a separate test project, see below        |
 | `pnpm build`        | Builds the web app into `apps/web/dist`                                               |
 | `pnpm db:push`      | Applies new database changes to the online database                                   |
 
@@ -76,6 +77,22 @@ The browser test in `e2e` runs there too. It sends every request to `127.0.0.1:5
 `select * from private.beta_goals;` and `select * from private.metrics;` in the Supabase SQL editor show how the app is
 used. They count only events without names or amounts.
 
+## Load test
+
+It checks that the app stays fast with 5,000 groups and 100 people at the same time: 95% of requests within 300 ms.
+It refuses to run on the real project.
+
+1. Create a second, empty Supabase project and apply the files in `supabase/migrations` to it. Do this from another copy
+   of the repository, so that this one stays linked to the real project.
+2. Run `load/seed.sql` once in the SQL editor of the test project. It stops if there is already a group.
+3. Run the test with the address and the public key of the test project:
+
+```bash
+LOAD_TEST_URL=https://<test project>.supabase.co LOAD_TEST_KEY=<public key> pnpm test:load
+```
+
+Delete the test project afterwards.
+
 ## Releases and backups
 
 - Work on a branch and open a pull request. Every merge to `main` puts the web app online at Cloudflare, if all checks pass. The settings are in `wrangler.jsonc`.
@@ -88,3 +105,4 @@ used. They count only events without names or amounts.
 - `packages/shared`: money math, currencies and who pays whom
 - `supabase`: database tables, rules and their tests
 - `e2e`: the browser test
+- `load`: the load test
