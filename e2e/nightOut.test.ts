@@ -144,6 +144,11 @@ test("a night out: five items, seen on a second phone, paid and settled", async 
   await friend.getByRole("link", invite).click();
   await expect(friend.getByLabel(/^Who was there/)).toBeVisible();
 
+  // Home, and back to the group from the list there.
+  await owner.getByRole("link", { name: "Home" }).click();
+  await owner.getByRole("link", { name: "Night out" }).click();
+  await expect(owner.getByText(/^All settled/)).toBeVisible();
+
   const code = new URL(link).hash.slice(1);
   expect(code).toMatch(/^[a-z2-7]{26}$/);
   // The part after "#" stays in the browser.

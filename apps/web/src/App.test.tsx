@@ -817,6 +817,18 @@ it("lets the owner edit when the browser cannot store anything", async () => {
   expect(screen.queryByRole("region", { name: "My groups" })).toBeNull();
 });
 
+it("goes from a group to the start page in one tap, but not from an open form", async () => {
+  const home = () => screen.queryByRole("link", { name: "Home" });
+  await startGroup();
+  expect(home()).toBeNull();
+  await addExpense("900", "Food");
+  expect(home()?.getAttribute("href")).toBe("/");
+
+  openAsFriend();
+  await screen.findByText(VIEW_ONLY);
+  expect(home()?.getAttribute("href")).toBe("/");
+});
+
 it("lists the groups that were opened before", async () => {
   await startGroup();
   const link = `/g${location.hash}`;

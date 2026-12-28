@@ -205,6 +205,35 @@ button:disabled {
   color: var(--maroon);
 }
 
+/* The start page. Only the picture on a phone, where the group's name needs the space. */
+.home {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: 0 -0.375rem 0 -0.75rem;
+  font-weight: 600;
+  color: var(--maroon);
+  text-decoration: none;
+}
+
+.home svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home span {
+  display: none;
+}
+
 .bar .quiet,
 .heading .quiet {
   margin-right: -0.5rem;
@@ -1136,6 +1165,16 @@ a.quiet {
 
   .group-header .bar {
     display: contents;
+  }
+
+  .home {
+    margin-right: 0;
+  }
+
+  .home span {
+    display: inline;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
   .group-header h1 {
