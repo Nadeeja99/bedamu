@@ -144,6 +144,21 @@ describe("service charge or tax", () => {
   });
 });
 
+it("keeps the date for the next item", () => {
+  const last = { ...newDraft(group, "bimal"), spentOn: "2027-02-14" };
+  expect(nextDraft(group, last).spentOn).toBe("2027-02-14");
+});
+
+it.each(["", "0202-02-14", "2100-01-01"])(
+  "cannot be saved with the date %o",
+  (spentOn) => {
+    expect(read({ amount: "900", spentOn })).toEqual({
+      expense: null,
+      hint: "Choose the date.",
+    });
+  },
+);
+
 it("opens a saved expense without changing it", () => {
   for (const changes of [
     { amount: "1000" },

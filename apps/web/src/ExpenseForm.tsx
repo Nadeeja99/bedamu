@@ -1,6 +1,7 @@
 import { formatMoney, getDecimals, type Group } from "@bedamu/shared";
-import { useRef, useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import type { ExpenseInput } from "./api.ts";
+import { shortDate, today } from "./dates.ts";
 import { nextDraft, readDraft, readTotal, type Draft } from "./expenseDraft.ts";
 
 interface ExpenseFormProps {
@@ -28,6 +29,7 @@ export function ExpenseForm({
 }: ExpenseFormProps) {
   const [draft, setDraft] = useState(initial);
   const [openedAt, setOpenedAt] = useState(() => performance.now());
+  const [hasDate, setHasDate] = useState(false);
   const amountField = useRef<HTMLInputElement>(null);
 
   const { version } = draft;
@@ -92,22 +94,46 @@ export function ExpenseForm({
             maxLength={20}
             autoFocus
           />
-          {hasExtra ? (
+          {/* Rarely needed, so they are only small links until someone taps them. */}
+          <div className="more">
+            {!hasExtra && (
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => {
+                  change({ extra: "" });
+                }}
+              >
+                + Add service charge or tax
+              </button>
+            )}
+            {!hasDate && (
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => {
+                  setHasDate(true);
+                }}
+              >
+                Date:{" "}
+                {draft.spentOn === today() ? "today" : shortDate(draft.spentOn)}
+              </button>
+            )}
+          </div>
+          {hasExtra && (
             <ExtraFields
               draft={draft}
               currency={group.currency}
               onChange={change}
             />
-          ) : (
-            <button
-              type="button"
-              className="quiet add-extra"
-              onClick={() => {
-                change({ extra: "" });
+          )}
+          {hasDate && (
+            <DateField
+              value={draft.spentOn}
+              onChange={(spentOn) => {
+                change({ spentOn });
               }}
-            >
-              + Add service charge or tax
-            </button>
+            />
           )}
         </div>
 
@@ -259,6 +285,43 @@ export function ExpenseForm({
           )}
         </div>
       </form>
+    </div>
+  );
+}
+
+function DateField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (date: string) => void;
+}) {
+  const field = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    field.current?.focus();
+    try {
+      // Opens the calendar with the same tap.
+      field.current?.showPicker();
+    } catch {
+      // Older browsers cannot do this. A tap on the field opens it.
+    }
+  }, []);
+
+  return (
+    <div className="date">
+      <label htmlFor="date">Date</label>
+      <input
+        id="date"
+        ref={field}
+        type="date"
+        value={value}
+        min="2000-01-01"
+        max="2099-12-31"
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
     </div>
   );
 }

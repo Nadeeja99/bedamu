@@ -1014,8 +1014,19 @@ a.quiet {
   font-variant-numeric: tabular-nums;
 }
 
-.add-extra {
-  margin: 0.25rem 0 -0.5rem -0.5rem;
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 0.25rem -0.5rem -0.5rem;
+}
+
+.more:empty {
+  display: none;
+}
+
+.date {
+  margin-top: 0.75rem;
 }
 
 .extra {

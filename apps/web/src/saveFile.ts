@@ -30,7 +30,7 @@ export async function savePicture(file: File): Promise<string> {
 }
 
 /** An iPad says that it is a Mac, but no Mac has a touch screen. */
-function isApplePhone(): boolean {
+export function isApplePhone(): boolean {
   const { userAgent, maxTouchPoints } = navigator;
   return (
     /iPhone|iPad/.test(userAgent) ||
