@@ -104,6 +104,9 @@ export function MenuPage({
           />
         </section>
       )}
+      <a className="quiet privacy-link" href="/privacy">
+        Privacy
+      </a>
     </main>
   );
 }

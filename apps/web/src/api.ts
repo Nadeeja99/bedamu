@@ -4,6 +4,8 @@ import { DATABASE_URL, PUBLIC_KEY } from "./config.ts";
 const MESSAGES = {
   offline: "No connection. Check your signal and try again.",
   unavailable: "The app is not answering. Please try again in a moment.",
+  too_many_requests:
+    "Too many new entries came from your network. Please try again in an hour.",
   not_found: "This group could not be opened. The link may have been reset.",
   stale: "Someone else changed this first.",
   name_taken: "Someone in this group already has that name.",
@@ -26,7 +28,9 @@ export class Problem extends Error {
   constructor(code: ProblemCode) {
     super(MESSAGES[code]);
     this.code = code;
-    this.canRetry = code === "offline" || code === "unavailable";
+    this.canRetry = ["offline", "unavailable", "too_many_requests"].includes(
+      code,
+    );
   }
 }
 
@@ -52,9 +56,7 @@ async function call(name: string, body: object): Promise<unknown> {
     throw new Problem("offline");
   });
   if (response.ok) return text ? JSON.parse(text) : null;
-  if (response.status >= 500 || response.status === 429) {
-    throw new Problem("unavailable");
-  }
+  if (response.status >= 500) throw new Problem("unavailable");
   throw new Problem(readProblemCode(text));
 }
 

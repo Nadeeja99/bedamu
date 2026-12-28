@@ -149,6 +149,9 @@ export function StartPage({
         {busy ? "Starting..." : "Add the first expense"}
       </button>
       <MyGroups />
+      <a className="quiet privacy-link" href="/privacy">
+        Privacy
+      </a>
     </main>
   );
 }

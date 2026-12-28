@@ -100,6 +100,15 @@ export function forgetUnsent(groupId: string): void {
   }
 }
 
+/** Removes everything this app stored in this browser. */
+export function forgetEverything(): void {
+  try {
+    localStorage.clear();
+  } catch {
+    // Nothing is stored when storage is turned off.
+  }
+}
+
 /** A random ID for counting. It gives no access to anything. */
 export function getBrowserId(): string {
   const saved = read("browser");

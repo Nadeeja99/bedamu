@@ -8,6 +8,7 @@ type Form = string | null;
 
 export type Route =
   | { page: "start" }
+  | { page: "privacy" }
   | { page: "broken-link" }
   | { page: "group"; code: string; form: Form };
 
@@ -20,6 +21,7 @@ export function useRoute(): Route {
     "\n",
   ) as [string, string, string];
 
+  if (path === "/privacy") return { page: "privacy" };
   if (path !== "/g") return { page: "start" };
   const code = hash.slice(1);
   if (!isCode(code)) return { page: "broken-link" };

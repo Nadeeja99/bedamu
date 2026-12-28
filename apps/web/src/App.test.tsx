@@ -580,3 +580,68 @@ it("lists the groups that were opened before", async () => {
   const list = screen.getByRole("region", { name: "My groups" });
   expect(within(list).getByRole("link").getAttribute("href")).toBe(link);
 });
+
+it("links to the privacy notice from the first screen", () => {
+  render(<App />);
+  expect(
+    screen.getByRole("link", { name: "Privacy" }).getAttribute("href"),
+  ).toBe("/privacy");
+});
+
+/** Starts a group, then opens the privacy notice. */
+async function openPrivacy() {
+  await startGroup();
+  await addExpense("900", "Food");
+  cleanup();
+  history.replaceState(null, "", "/privacy");
+  render(<App />);
+}
+
+it("deletes my data only after asking", async () => {
+  await openPrivacy();
+  tap("Delete my data");
+  expect(database.getGroup()).not.toBeNull();
+  tap("Yes, delete my data");
+
+  await screen.findByRole("heading", { name: "Split any bill" });
+  expect(database.getGroup()).toBeNull();
+  expect(localStorage.length).toBe(0);
+});
+
+it("keeps the list when my data could not be deleted", async () => {
+  await openPrivacy();
+  tap("Delete my data");
+  database.offline = true;
+  tap("Yes, delete my data");
+
+  await screen.findByText(/No connection/);
+  expect(localStorage.getItem("groups")).toContain("creatorCode");
+});
+
+it("deletes only the browser's own copy of a friend's group", async () => {
+  await openPrivacy();
+  const groups = JSON.parse(localStorage.getItem("groups") ?? "[]") as {
+    creatorCode?: string;
+  }[];
+  for (const group of groups) delete group.creatorCode;
+  localStorage.setItem("groups", JSON.stringify(groups));
+  tap("Delete my data");
+  tap("Yes, delete my data");
+
+  await screen.findByRole("heading", { name: "Split any bill" });
+  expect(database.getGroup()).not.toBeNull();
+  expect(localStorage.length).toBe(0);
+});
+
+it("keeps an expense waiting when there are too many requests", async () => {
+  await startGroup();
+  type(/^Amount/, "900");
+  vi.stubGlobal("fetch", () =>
+    Promise.resolve(
+      Response.json({ code: "too_many_requests" }, { status: 429 }),
+    ),
+  );
+  tap("Save");
+
+  await screen.findByText(/^Waiting to send/);
+});

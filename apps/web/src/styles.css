@@ -473,6 +473,28 @@ a.secondary {
   border-radius: var(--radius);
 }
 
+a.quiet {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.privacy-link {
+  align-self: center;
+}
+
+.privacy section {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.privacy section ul {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
 /* Expense form */
 
 .bar {
