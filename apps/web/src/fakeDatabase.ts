@@ -90,13 +90,35 @@ export function createFakeDatabase() {
         id: String(body.id),
         name: String(body.name).trim(),
       };
-      if (group.members.some((other) => other.name === member.name)) {
+      const { members } = group;
+      if (
+        members.some(({ id, name }) => id !== member.id && name === member.name)
+      ) {
         return fail("name_taken");
+      }
+      if (members.some(({ id }) => id === member.id)) {
+        if (body.version !== group.version) return fail("stale");
+        return change((old) => ({
+          ...old,
+          members: members.map((one) => (one.id === member.id ? member : one)),
+        }));
       }
       return change((old) => ({ ...old, members: [...old.members, member] }));
     }
 
     const id = String(body.id);
+    if (name === "remove_member") {
+      const isUsed = group.expenses.some(
+        (expense) =>
+          expense.paid_by_member_id === id ||
+          expense.shares.some((share) => share.member_id === id),
+      );
+      if (isUsed) return fail("member_in_use");
+      return change((now) => ({
+        ...now,
+        members: now.members.filter((member) => member.id !== id),
+      }));
+    }
     if (name === "save_payment") {
       if (body.version !== group.version) return fail("stale");
       const payment = {

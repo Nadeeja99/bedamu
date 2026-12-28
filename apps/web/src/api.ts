@@ -11,6 +11,8 @@ const MESSAGES = {
   owner_only: "Only the person who started this group can change it.",
   stale: "Someone else changed this first.",
   name_taken: "Someone in this group already has that name.",
+  member_in_use:
+    "This person is in an expense or a payment, so they cannot be removed.",
   member_removed: "Someone in this expense was removed from the group.",
   currency_in_use: "The currency cannot change after the first expense.",
   currency_changed: "The group now uses another currency.",
@@ -144,6 +146,17 @@ export const deleteGroup = (code: string, creatorCode: string) =>
 
 export const addMember = (code: string, id: string, name: string) =>
   change("save_member", code, { id, name });
+
+/** "version" is the version of the group that the old name was read from. */
+export const renameMember = (
+  code: string,
+  id: string,
+  name: string,
+  version: number,
+) => change("save_member", code, { id, name, version });
+
+export const removeMember = (code: string, id: string) =>
+  change("remove_member", code, { id });
 
 export const saveExpense = (code: string, expense: ExpenseInput) =>
   change("save_expense", code, { ...expense });

@@ -650,6 +650,103 @@ it("explains one person's amount", async () => {
   expect(share.textContent).toContain("FoodLKR 300.00Part of LKR 900.00");
 });
 
+/** Opens the page of Chathu, who does not share the only expense. */
+async function openChathu() {
+  await startGroup();
+  tap(/Chathu/);
+  await addExpense("900", "Food");
+  tap("Chathu");
+  await screen.findByRole("heading", { name: "Nothing to pay" });
+}
+const names = () => database.getGroup()?.members.map(({ name }) => name);
+
+it("corrects a name everywhere, also when a friend changed something else", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Bimal");
+  await screen.findByRole("heading", { name: "Pays LKR 300.00" });
+  expect(button("Save").disabled).toBe(true);
+  database.change((group) => ({ ...group, name: "Birthday" }));
+  type("Name", " Bimali ");
+  tap("Save");
+
+  await screen.findByRole("heading", { name: "Bimali" });
+  expect(screen.getByText("Saved.")).toBeDefined();
+  expect(names()).toEqual(["Amal", "Bimali", "Chathu"]);
+  expect(database.getGroup()?.name).toBe("Birthday");
+  expect(answer().textContent).toContain("Bimali pays AmalLKR 300.00");
+});
+
+it("does not overwrite a name that someone else corrected, or use one twice", async () => {
+  await openChathu();
+  type("Name", "Amal");
+  tap("Save");
+  await screen.findByText("Someone in this group already has that name.");
+
+  database.change((group) => ({
+    ...group,
+    members: group.members.map((member) =>
+      member.name === "Chathu" ? { ...member, name: "Chathura" } : member,
+    ),
+  }));
+  type("Name", "Chatu");
+  tap("Save");
+  await screen.findByText("Someone else changed this first.");
+  expect(names()).toEqual(["Amal", "Bimal", "Chathura"]);
+});
+
+it("removes a person only after asking", async () => {
+  await openChathu();
+  tap("Remove Chathu");
+  expect(names()).toHaveLength(3);
+  tap("Yes, remove Chathu");
+
+  await screen.findByText("Chathu removed.");
+  await screen.findByRole("button", { name: "Share" });
+  expect(names()).toEqual(["Amal", "Bimal"]);
+  expect(screen.queryByRole("button", { name: "Chathu" })).toBeNull();
+
+  // Two people is the smallest group, and both are in an expense.
+  tap("Bimal");
+  await screen.findByText(/^Bimal is in an expense or a payment/);
+  expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+});
+
+it("does not remove a person whom a friend just added to an expense", async () => {
+  await openChathu();
+  const chathu = database.getGroup()?.members[2]?.id ?? "";
+  database.change((group) => ({
+    ...group,
+    expenses: group.expenses.map((expense) => ({
+      ...expense,
+      paid_by_member_id: chathu,
+    })),
+  }));
+  tap("Remove Chathu");
+  tap("Yes, remove Chathu");
+  await screen.findByText(/^This person is in an expense or a payment/);
+  expect(names()).toHaveLength(3);
+});
+
+it("does not remove a person who is in an expense that waits to be sent", async () => {
+  await startGroup();
+  await addWithoutSignal("900");
+  tap("Chathu");
+  await screen.findByText(/^Chathu is in an expense or a payment/);
+  expect(screen.queryByRole("button", { name: /^Remove Chathu/ })).toBeNull();
+});
+
+it("does not let a friend correct or remove a person", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  openAsFriend();
+  await screen.findByText(VIEW_ONLY);
+  tap("Bimal");
+  await screen.findByRole("heading", { name: "Pays LKR 300.00" });
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^(Save|Remove)/ })).toBeNull();
+});
+
 it("shares the same amounts as the screen, with the link", async () => {
   await startGroup();
   await addExpense("900", "Food");
