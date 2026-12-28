@@ -92,15 +92,13 @@ export function PrivacyPage() {
         />
       </section>
 
-      {CONTACT_EMAIL && (
-        <section>
-          <h2>Questions</h2>
-          <p>
-            Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> to
-            ask about your data, or to have it corrected or deleted.
-          </p>
-        </section>
-      )}
+      <section>
+        <h2>Questions</h2>
+        <p>
+          Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> to
+          ask about your data, or to have it corrected or deleted.
+        </p>
+      </section>
       <p>Last changed on 28 December 2026.</p>
     </main>
   );
