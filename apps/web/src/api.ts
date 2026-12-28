@@ -1,4 +1,4 @@
-import type { Group } from "@bedamu/shared";
+import type { Group, PaymentLine } from "@bedamu/shared";
 import { DATABASE_URL, PUBLIC_KEY } from "./config.ts";
 
 const MESSAGES = {
@@ -10,6 +10,7 @@ const MESSAGES = {
   currency_changed: "The group now uses another currency.",
   too_many_members: "A group can have up to 50 people.",
   too_many_expenses: "This group has reached its limit of 2,000 expenses.",
+  too_many_payments: "This group has reached its limit of 2,000 payments.",
   other: "Something went wrong. Please try again.",
 };
 
@@ -101,6 +102,26 @@ export const deleteExpense = (code: string, id: string, version: number) =>
 
 export const restoreExpense = (code: string, id: string) =>
   call("restore_expense", { code, id }) as Promise<Group>;
+
+/** "group" is the version the line was read from. If it is not the latest, this is refused. */
+export const savePayment = (
+  code: string,
+  id: string,
+  line: PaymentLine,
+  group: Group,
+) =>
+  call("save_payment", {
+    code,
+    id,
+    from_member_id: line.from,
+    to_member_id: line.to,
+    amount: line.amount,
+    currency: group.currency,
+    version: group.version,
+  }) as Promise<Group>;
+
+export const undoPayment = (code: string, id: string) =>
+  call("undo_payment", { code, id }) as Promise<Group>;
 
 /** Counts only: never send a name, title or amount. */
 export function recordEvent(

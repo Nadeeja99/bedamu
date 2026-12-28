@@ -239,3 +239,110 @@ it("explains a link that is incomplete or does not open a group", async () => {
   render(<App />);
   await screen.findByText("This link does not open a group");
 });
+
+it("marks one payment as paid without changing the others, and undoes it", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Paid: Bimal to Amal");
+
+  await screen.findByText(/Bimal paid Amal LKR 300/);
+  expect(answer().textContent).not.toContain("Bimal");
+  expect(answer().textContent).toContain("Chathu pays AmalLKR 300");
+
+  tap("Paid: Chathu to Amal");
+  await waitFor(() => {
+    expect(answer().textContent).toContain("All settled");
+  });
+
+  tap("Undo: Bimal paid Amal");
+  await waitFor(() => {
+    expect(answer().textContent).toContain("Bimal pays AmalLKR 300");
+  });
+  expect(answer().textContent).not.toContain("Chathu");
+});
+
+it("still marks a payment as paid when a friend changed something else", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  database.change((group) => ({ ...group, name: "Birthday" }));
+  tap("Paid: Bimal to Amal");
+
+  await screen.findByText(/Bimal paid Amal LKR 300/);
+  expect(database.getGroup()?.payments).toHaveLength(1);
+});
+
+it("saves one payment when a friend tapped Paid first", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  database.change((group) => ({
+    ...group,
+    payments: [
+      {
+        id: "friend",
+        from_member_id: group.members[1]?.id ?? "",
+        to_member_id: group.members[0]?.id ?? "",
+        amount: 30000,
+        currency: "LKR",
+        expense_version: group.expense_version,
+      },
+    ],
+  }));
+  tap("Paid: Bimal to Amal");
+
+  await screen.findByText(/The list is up to date again/);
+  expect(database.getGroup()?.payments).toHaveLength(1);
+  expect(answer().textContent).not.toContain("Bimal");
+});
+
+it("does not mark a payment as paid when its amount changed", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  database.change((group) => ({
+    ...group,
+    expense_version: group.expense_version + 1,
+    expenses: group.expenses.map((expense) => ({
+      ...expense,
+      amount: 180000,
+      shares: expense.shares.map((share) => ({ ...share, amount: 60000 })),
+    })),
+  }));
+  tap("Paid: Bimal to Amal");
+
+  await screen.findByText(/The list is up to date again/);
+  expect(database.getGroup()?.payments).toEqual([]);
+  expect(answer().textContent).toContain("Bimal pays AmalLKR 600");
+});
+
+it("explains one person's amount", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Bimal");
+
+  await screen.findByRole("heading", { name: "Pays LKR 300" });
+  const share = screen.getByRole("region", { name: "Share of the expenses" });
+  expect(share.textContent).toContain("FoodLKR 300Part of LKR 900");
+});
+
+it("shares the same amounts as the screen, with the link", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  const copied = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  tap("Share");
+  const whatsApp = await screen.findByRole("link", {
+    name: "Send with WhatsApp",
+  });
+  tap("Copy message");
+  await screen.findByText(/^Copied/);
+
+  const message = [
+    `${database.getGroup()?.name ?? ""}: LKR 900`,
+    "Bimal pays Amal LKR 300",
+    "Chathu pays Amal LKR 300",
+    `Details: ${location.origin}/g${location.hash}`,
+  ].join("\n");
+  expect(copied).toHaveBeenCalledWith(message);
+  expect(whatsApp.getAttribute("href")).toBe(
+    `whatsapp://send?text=${encodeURIComponent(message)}`,
+  );
+  expect(screen.getByText(/Anyone with this link/)).toBeDefined();
+});

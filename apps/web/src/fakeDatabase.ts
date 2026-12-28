@@ -8,6 +8,15 @@ export function createFakeDatabase() {
   const calls: { name: string; body: Record<string, unknown> }[] = [];
   const fake = { calls, offline: false, change, getGroup: () => group, fetch };
 
+  /** Changes to expenses also move the version that payments are compared with. */
+  function changeExpenses(expenses: Group["expenses"]): Group {
+    return change((now) => ({
+      ...now,
+      expenses,
+      expense_version: now.expense_version + 1,
+    }));
+  }
+
   /** Changes the group the way a friend on another phone would. */
   function change(update: (group: Group) => Group): Group {
     if (!group) throw new Error("There is no group yet.");
@@ -46,22 +55,40 @@ export function createFakeDatabase() {
     }
 
     const id = String(body.id);
+    if (name === "save_payment") {
+      if (body.version !== group.version) return fail("stale");
+      const payment = {
+        ...(body as unknown as Group["payments"][number]),
+        expense_version: group.expense_version,
+      };
+      return change((now) => ({
+        ...now,
+        payments: [...now.payments, payment],
+      }));
+    }
+    if (name === "undo_payment") {
+      return change((now) => ({
+        ...now,
+        payments: now.payments.filter((payment) => payment.id !== id),
+      }));
+    }
+
     const old = group.expenses.find((expense) => expense.id === id);
     const others = group.expenses.filter((expense) => expense.id !== id);
     if (name === "restore_expense") {
       const expense = deleted.get(id);
       if (!expense) return fail("not_found");
-      return change((now) => ({ ...now, expenses: [expense, ...others] }));
+      return changeExpenses([expense, ...others]);
     }
     if (body.version !== null && !old) return fail("not_found");
     if (old && body.version !== old.version) return fail("stale");
     if (name === "delete_expense" && old) {
       deleted.set(id, old);
-      return change((now) => ({ ...now, expenses: others }));
+      return changeExpenses(others);
     }
     const input = body as unknown as ExpenseInput;
     const saved = { ...input, version: (old?.version ?? 0) + 1 };
-    return change((now) => ({ ...now, expenses: [saved, ...others] }));
+    return changeExpenses([saved, ...others]);
   }
 
   function fetch(url: string, options: RequestInit): Promise<Response> {

@@ -1,4 +1,4 @@
-import type { Group } from "@bedamu/shared";
+import { type Group, type PaymentLine } from "@bedamu/shared";
 import { useEffect, useState } from "react";
 import {
   deleteExpense,
@@ -6,19 +6,23 @@ import {
   restoreExpense,
   saveExpense,
   toProblem,
+  undoPayment,
   type ExpenseInput,
 } from "./api.ts";
 import { draftOf, newDraft } from "./expenseDraft.ts";
 import { ExpenseForm } from "./ExpenseForm.tsx";
 import { GroupView, type Notice, type Unsaved } from "./GroupView.tsx";
+import { markAsPaid } from "./markAsPaid.ts";
 import { Message } from "./Message.tsx";
+import { PersonPage } from "./PersonPage.tsx";
 import { closeForm, openForm } from "./route.ts";
+import { SharePage } from "./SharePage.tsx";
 import { getBrowserId, rememberGroup } from "./storage.ts";
 import { useGroup } from "./useGroup.ts";
 
 interface GroupPageProps {
   code: string;
-  /** "new", the ID of an expense, or null for the group itself. */
+  /** "new", "share", the ID of an expense or a person, or null for the group itself. */
   form: string | null;
   initial: Group | null;
 }
@@ -156,6 +160,39 @@ export function GroupPage({ code, form, initial }: GroupPageProps) {
     }
   }
 
+  async function pay(line: PaymentLine, from: Group) {
+    const id = crypto.randomUUID();
+    setBusy(true);
+    try {
+      show(await markAsPaid(code, id, line, from));
+      setNotice(null);
+    } catch (error) {
+      const { code: reason, message } = toProblem(error);
+      if (reason === "stale") await refresh();
+      setNotice({
+        text:
+          reason === "stale"
+            ? `${message} The list is up to date again.`
+            : message,
+      });
+    }
+    setBusy(false);
+  }
+
+  async function undoPaid(id: string) {
+    setBusy(true);
+    try {
+      show(await undoPayment(code, id));
+      setNotice(null);
+    } catch (error) {
+      setNotice({
+        text: toProblem(error).message,
+        undo: () => void undoPaid(id),
+      });
+    }
+    setBusy(false);
+  }
+
   function open(target: string) {
     setFormNotice("");
     openForm(target);
@@ -177,6 +214,15 @@ export function GroupPage({ code, form, initial }: GroupPageProps) {
         onClose={closeForm}
       />
     );
+  }
+
+  if (form === "share") {
+    return <SharePage code={code} group={group} onClose={closeForm} />;
+  }
+
+  const person = group.members.find((member) => member.id === form);
+  if (person) {
+    return <PersonPage group={group} person={person} onClose={closeForm} />;
   }
 
   const editing = group.expenses.find((expense) => expense.id === form);
@@ -202,15 +248,18 @@ export function GroupPage({ code, form, initial }: GroupPageProps) {
       code={code}
       group={group}
       offline={problem !== null}
+      busy={busy}
       // If only the reply was lost, the expense is already in the group.
       unsaved={unsaved.filter(
         (item) => !group.expenses.some(({ id }) => id === item.expense.id),
       )}
       notice={
-        notice ?? (form ? { text: "This expense no longer exists." } : null)
+        notice ?? (form ? { text: "This is no longer in the group." } : null)
       }
       onOpen={open}
       onChanged={show}
+      onPaid={(line) => void pay(line, group)}
+      onUndoPaid={(id) => void undoPaid(id)}
       onRetry={(expense) => void add(expense)}
       onDiscard={(id) => {
         setUnsaved((list) => list.filter((item) => item.expense.id !== id));

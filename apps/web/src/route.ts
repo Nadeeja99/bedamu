@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { isCode } from "./codes.ts";
 
-/** "new" adds an expense. Any other text is the ID of the expense being edited. */
+/** What is open on top of the group: "new", "share", or the ID of an expense or a person. */
 type Form = string | null;
 
 export type Route =
