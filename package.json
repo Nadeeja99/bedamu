@@ -1,0 +1,31 @@
+{
+  "name": "bedamu",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --recursive --parallel dev",
+    "build": "pnpm --filter @bedamu/web build",
+    "start": "NODE_ENV=production node apps/api/src/server.ts",
+    "check": "pnpm run --no-bail \"/^check:/\"",
+    "check:format": "prettier --check .",
+    "check:lint": "eslint . --max-warnings 0",
+    "check:types": "tsc -p . && tsc -p packages/shared && tsc -p apps/api && tsc -p apps/web",
+    "check:test": "vitest run",
+    "format": "prettier --write .",
+    "test": "vitest"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}
