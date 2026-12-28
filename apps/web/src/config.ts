@@ -3,5 +3,5 @@
 export const DATABASE_URL = "https://ctplbjbvrfypnextlcrc.supabase.co";
 export const PUBLIC_KEY = "sb_publishable_z4zMlHXF_qDArXr0HOxO7w_PIA1262R";
 
-/** Shown in the privacy notice, so everyone can see it. */
+/** Shown in the privacy notice and the terms, so everyone can see it. */
 export const CONTACT_EMAIL = "nadeejahp@gmail.com";

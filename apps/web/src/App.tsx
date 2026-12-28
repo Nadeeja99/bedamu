@@ -6,6 +6,7 @@ import { PrivacyPage } from "./PrivacyPage.tsx";
 import { replaceWithGroup, useRoute } from "./route.ts";
 import { StartPage } from "./StartPage.tsx";
 import { rememberOwner } from "./storage.ts";
+import { TermsPage } from "./TermsPage.tsx";
 
 export function App() {
   const route = useRoute();
@@ -22,6 +23,7 @@ export function App() {
     );
   }
   if (route.page === "privacy") return <PrivacyPage />;
+  if (route.page === "terms") return <TermsPage />;
   if (route.page === "broken-link") {
     return (
       <Message title="This link is not complete">

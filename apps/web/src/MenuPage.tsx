@@ -121,9 +121,14 @@ export function MenuPage({
           />
         </section>
       )}
-      <a className="quiet privacy-link" href="/privacy">
-        Privacy
-      </a>
+      <nav className="row about" aria-label="About">
+        <a className="quiet" href="/terms">
+          Terms
+        </a>
+        <a className="quiet" href="/privacy">
+          Privacy
+        </a>
+      </nav>
     </div>
   );
 }

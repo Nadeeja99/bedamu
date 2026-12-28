@@ -81,9 +81,14 @@ export function StartPage({
     <>
       <header className="top-bar">
         <p className="brand">{APP_NAME}</p>
-        <a className="quiet" href="/privacy">
-          Privacy
-        </a>
+        <nav className="row" aria-label="About">
+          <a className="quiet" href="/terms">
+            Terms
+          </a>
+          <a className="quiet" href="/privacy">
+            Privacy
+          </a>
+        </nav>
       </header>
       <main className="page start">
         <div className="intro">

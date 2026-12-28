@@ -812,15 +812,29 @@ it("lists the groups that were opened before", async () => {
   expect(within(list).getByRole("link").getAttribute("href")).toBe(link);
 });
 
-it("links to the privacy notice from the first screen", () => {
+it.each([
+  ["Privacy", "/privacy"],
+  ["Terms", "/terms"],
+])("links to %s from the first screen and the menu", async (name, address) => {
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Menu");
+  const link = () => screen.getByRole("link", { name });
+  expect(link().getAttribute("href")).toBe(address);
+
+  cleanup();
+  history.replaceState(null, "", "/");
   render(<App />);
-  expect(
-    screen.getByRole("link", { name: "Privacy" }).getAttribute("href"),
-  ).toBe("/privacy");
+  expect(link().getAttribute("href")).toBe(address);
+
+  cleanup();
+  history.replaceState(null, "", address);
+  render(<App />);
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(name);
 });
 
-it("says whom to write to about your data", () => {
-  history.replaceState(null, "", "/privacy");
+it.each(["/privacy", "/terms"])("says whom to write to on %s", (address) => {
+  history.replaceState(null, "", address);
   render(<App />);
   const link = screen.getByRole("link", { name: /@/ });
   expect(link.getAttribute("href")).toBe(`mailto:${link.textContent}`);
