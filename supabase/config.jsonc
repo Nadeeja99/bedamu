@@ -1,0 +1,28 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "bedamu",
+
+  "api": {
+    "port": 54321,
+    // Tables live in the "private" schema, which must never be listed here.
+    "schemas": ["public"],
+    "auto_expose_new_tables": false,
+  },
+
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    "seed": { "enabled": false },
+  },
+
+  "studio": { "enabled": true, "port": 54323 },
+
+  // Not used by this app, so they are not started.
+  "auth": { "enabled": false },
+  "realtime": { "enabled": false },
+  "storage": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+  "local_smtp": { "enabled": false },
+}

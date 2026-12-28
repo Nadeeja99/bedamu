@@ -34,9 +34,14 @@ export function parseAmount(text: string, currency: string): number | null {
   return isAmount(amount) ? amount : null;
 }
 
-/** Shows an amount without its currency: 3,956 or 1,250.50. Hides decimals when they are zero. */
+/**
+ * Shows an amount without its currency: 3,956 or 1,250.50. Hides decimals when they are zero.
+ * Totals and payments can be larger than one expense, so MAX_AMOUNT does not apply here.
+ */
 export function formatNumber(amount: number, currency: string): string {
-  assertAmount(amount);
+  if (!Number.isSafeInteger(amount) || amount < 0) {
+    throw new Error("Invalid amount");
+  }
   const decimals = getDecimals(currency);
   const digits = String(amount).padStart(decimals + 1, "0");
   const split = digits.length - decimals;
