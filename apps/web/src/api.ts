@@ -1,6 +1,6 @@
 import type { Group, PaymentLine } from "@bedamu/shared";
 import { DATABASE_URL, PUBLIC_KEY } from "./config.ts";
-import { getSavedGroup } from "./storage.ts";
+import { getBrowserId, getSavedGroup } from "./storage.ts";
 
 const MESSAGES = {
   offline: "No connection. Check your signal and try again.",
@@ -173,20 +173,32 @@ export const savePayment = (
 export const undoPayment = (code: string, id: string) =>
   change("undo_payment", code, { id });
 
-/** Counts only: never send a name, title or amount. */
-export function recordEvent(
+/** Known to "record_event" in the database, which refuses anything else. */
+export interface EventDetails {
+  group_opened: { owner: boolean };
+  expense_added: { seconds: number; another: boolean };
+  group_settled: Record<string, never>;
+}
+
+/**
+ * Counts only: never send a name, title or amount. Losing a count must never disturb anyone, so this
+ * returns false instead of failing.
+ */
+export async function recordEvent<Name extends keyof EventDetails>(
   code: string,
-  browserId: string,
-  name: string,
-  properties: Record<string, number | boolean>,
-): void {
-  call("record_event", {
-    code,
-    id: crypto.randomUUID(),
-    name,
-    browser_id: browserId,
-    properties,
-  }).catch(() => {
-    // Losing a count must never disturb anyone.
-  });
+  name: Name,
+  properties: EventDetails[Name],
+): Promise<boolean> {
+  try {
+    await call("record_event", {
+      code,
+      id: crypto.randomUUID(),
+      name,
+      browser_id: getBrowserId(),
+      properties,
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }

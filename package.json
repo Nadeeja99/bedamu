@@ -16,10 +16,12 @@
     "check:test": "vitest run",
     "format": "prettier --write .",
     "test": "vitest",
+    "test:browser": "playwright test",
     "db:push": "supabase db push --remote"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",

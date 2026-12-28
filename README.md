@@ -45,14 +45,15 @@ Open http://localhost:5173. It uses the online database, so groups you make ther
 
 ## Commands
 
-| Command        | What it does                                                    |
-| -------------- | --------------------------------------------------------------- |
-| `pnpm dev`     | Starts the web app and reloads when files change                |
-| `pnpm check`   | Checks formatting, lint rules, types and tests at the same time |
-| `pnpm format`  | Fixes formatting                                                |
-| `pnpm test`    | Runs the tests again whenever files change                      |
-| `pnpm build`   | Builds the web app into `apps/web/dist`                         |
-| `pnpm db:push` | Applies new database changes to the online database             |
+| Command             | What it does                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| `pnpm dev`          | Starts the web app and reloads when files change                                      |
+| `pnpm check`        | Checks formatting, lint rules, types and tests at the same time                       |
+| `pnpm format`       | Fixes formatting                                                                      |
+| `pnpm test`         | Runs the tests again whenever files change                                            |
+| `pnpm test:browser` | Runs the night out in Chrome on two devices. It needs a temporary database, see below |
+| `pnpm build`        | Builds the web app into `apps/web/dist`                                               |
+| `pnpm db:push`      | Applies new database changes to the online database                                   |
 
 ## Database
 
@@ -69,6 +70,12 @@ have an older version of the app open, so a change must keep working with it.
 The tests in `supabase/tests` run in the GitHub check, on a temporary database. Never run them on the online project. A
 new function that the browser can call needs a permission test in `groups.test.sql`, or the check fails.
 
+The browser test in `e2e` runs there too. It sends every request to `127.0.0.1:54321`, never to the online database.
+`.github/workflows/check.yml` shows how to start one there.
+
+`select * from private.beta_goals;` and `select * from private.metrics;` in the Supabase SQL editor show how the app is
+used. They count only events without names or amounts.
+
 ## Releases and backups
 
 - Work on a branch and open a pull request. Every merge to `main` puts the web app online at Cloudflare, if all checks pass. The settings are in `wrangler.jsonc`.
@@ -80,3 +87,4 @@ new function that the browser can call needs a permission test in `groups.test.s
 - `apps/web`: React screens
 - `packages/shared`: money math, currencies and who pays whom
 - `supabase`: database tables, rules and their tests
+- `e2e`: the browser test

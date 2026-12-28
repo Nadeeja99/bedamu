@@ -505,6 +505,36 @@ it("keeps who pays whom beside an open form, where Paid leaves the form alone", 
   expect((field(/^Amount/) as HTMLInputElement).value).toBe("50");
 });
 
+it("counts each browser once, and when everything is paid", async () => {
+  const counts = () =>
+    database.calls
+      .filter(({ name }) => name === "record_event")
+      .map(({ body }) => [body.name, body.properties]);
+  await startGroup();
+  await addExpense("900", "Food");
+  reload();
+  await screen.findByRole("button", { name: "Paid: Bimal to Amal" });
+  tap("Paid: Bimal to Amal");
+  await screen.findByRole("button", { name: "Undo: Bimal paid Amal" });
+  tap("Paid: Chathu to Amal");
+  await screen.findByText("All settled. Nobody has to pay.");
+  const added = { seconds: expect.any(Number) as number, another: false };
+  const byOwner = [
+    ["group_opened", { owner: true }],
+    ["expense_added", added],
+    ["group_settled", {}],
+  ];
+  await waitFor(() => {
+    expect(counts()).toEqual(byOwner);
+  });
+
+  openAsFriend();
+  await screen.findByText(VIEW_ONLY);
+  await waitFor(() => {
+    expect(counts()).toEqual([...byOwner, ["group_opened", { owner: false }]]);
+  });
+});
+
 it("explains one person's amount", async () => {
   await startGroup();
   await addExpense("900", "Food");

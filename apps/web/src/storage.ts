@@ -9,6 +9,8 @@ export interface SavedGroup {
   creatorCode?: string;
   /** The new link code of a reset that was started. Kept in case the reply gets lost. */
   nextCode?: string;
+  /** Opening the group is counted once in each browser. */
+  counted?: true;
 }
 
 /** Used when storage is full or turned off. The owner can then still edit until the page closes. */
@@ -60,6 +62,12 @@ export function rememberOwner(code: string, creatorCode: string): void {
     name: saved?.name ?? "My group",
     creatorCode: saved?.creatorCode ?? creatorCode,
   });
+}
+
+export function markCounted(code: string): void {
+  // The group may have been forgotten in the meantime.
+  const saved = getSavedGroup(code);
+  if (saved) rememberGroup({ ...saved, counted: true });
 }
 
 export function forgetGroup(code: string): void {

@@ -1,7 +1,8 @@
-import type { Group, PaymentLine } from "@bedamu/shared";
-import { useState, type ReactNode } from "react";
+import { getPaymentLines, type Group, type PaymentLine } from "@bedamu/shared";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   deleteExpense,
+  recordEvent,
   restoreExpense,
   saveExpense,
   toProblem,
@@ -16,7 +17,7 @@ import { MenuPage } from "./MenuPage.tsx";
 import { PersonPage } from "./PersonPage.tsx";
 import { closeForm, openForm } from "./route.ts";
 import { SharePage } from "./SharePage.tsx";
-import { getSavedGroup } from "./storage.ts";
+import { getSavedGroup, markCounted } from "./storage.ts";
 import { useUnsent } from "./useUnsent.ts";
 
 interface OpenGroupProps {
@@ -47,6 +48,15 @@ export function OpenGroup({
   const [formNotice, setFormNotice] = useState("");
   const [formNumber, setFormNumber] = useState(0);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (getSavedGroup(code)?.counted) return;
+    void recordEvent(code, "group_opened", { owner: isOwner }).then(
+      (isSaved) => {
+        if (isSaved) markCounted(code);
+      },
+    );
+  }, [code, isOwner]);
 
   async function edit(expense: ExpenseInput) {
     setBusy(true);
@@ -116,8 +126,12 @@ export function OpenGroup({
     const id = crypto.randomUUID();
     setBusy(true);
     try {
-      show(await markAsPaid(code, id, line, from));
+      const next = await markAsPaid(code, id, line, from);
+      show(next);
       setNotice(null);
+      if (getPaymentLines(next).length === 0) {
+        void recordEvent(code, "group_settled", {});
+      }
     } catch (error) {
       const { code: reason, message } = toProblem(error);
       if (reason === "stale") await refresh();
