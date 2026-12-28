@@ -1130,6 +1130,39 @@ it("lists the groups that were opened before", async () => {
   expect(within(list).getByRole("link").getAttribute("href")).toBe(link);
 });
 
+it("removes a group from the list only after asking, and leaves the group alone", async () => {
+  await startGroup();
+  const link = location.href;
+  const name = database.getGroup()?.name ?? "";
+  const cross = `Remove ${name} from this list`;
+  const goHome = () => {
+    cleanup();
+    history.replaceState(null, "", "/");
+    render(<App />);
+  };
+  goHome();
+  tap(cross);
+  // This browser holds the only proof of who started it.
+  expect(screen.getByText(/^You started this group/)).toBeDefined();
+  tap("Cancel");
+  expect(screen.getByRole("link", { name })).toBeDefined();
+
+  tap(cross);
+  tap("Yes, remove it from the list");
+  expect(screen.queryByRole("link", { name })).toBeNull();
+  expect(screen.getByText(`${name} is no longer in the list.`)).toBeDefined();
+  expect(localStorage.getItem("groups")).toBe("[]");
+  expect(database.getGroup()?.name).toBe(name);
+
+  // The link still opens it, as for any friend.
+  history.replaceState(null, "", link);
+  openAsFriend();
+  await screen.findByText(VIEW_ONLY);
+  goHome();
+  tap(cross);
+  expect(screen.getByText(/^This only changes the list/)).toBeDefined();
+});
+
 it.each([
   ["Privacy", "/privacy"],
   ["Terms", "/terms"],
