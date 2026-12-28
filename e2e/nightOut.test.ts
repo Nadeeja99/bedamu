@@ -127,6 +127,15 @@ test("a night out: five items, seen on a second phone, paid and settled", async 
   await expect(friend.getByText(/^Only the person who started/)).toBeVisible();
   await expect(friend.getByRole("button", { name: /^Paid/ })).toHaveCount(0);
 
+  await friend.getByRole("button", { name: "Menu" }).click();
+  await expect(friend.getByRole("heading", { name: "Menu" })).toBeVisible();
+  await expect(friend.getByRole("textbox")).toHaveCount(0);
+  await expect(friend.getByRole("switch")).toHaveCount(0);
+  await expect(
+    friend.getByRole("button", { name: /Save|Reset|Delete|owner/ }),
+  ).toHaveCount(0);
+  await friend.getByRole("button", { name: "Back" }).click();
+
   for (const [name] of payments) {
     await owner.getByRole("button", { name: `Paid: ${name} to Amal` }).click();
     await expect(
@@ -157,6 +166,11 @@ test("a night out: five items, seen on a second phone, paid and settled", async 
   await expect(owner.getByRole("link", invite)).toHaveCount(0);
   await friend.getByRole("link", invite).click();
   await expect(friend.getByLabel(/^Who was there/)).toBeVisible();
+
+  // Home, and back to the group from the list there.
+  await owner.getByRole("link", { name: "Home" }).click();
+  await owner.getByRole("link", { name: "Night out" }).click();
+  await expect(owner.getByText(/^All settled/)).toBeVisible();
 
   const code = new URL(link).hash.slice(1);
   expect(code).toMatch(/^[a-z2-7]{26}$/);

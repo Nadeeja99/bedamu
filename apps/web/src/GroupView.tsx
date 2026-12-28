@@ -75,16 +75,24 @@ export function GroupView({
       ) : (
         <header className="group-header">
           <div className="bar">
-            <button
-              className="menu-button"
-              aria-label="Menu"
-              onClick={() => {
-                onOpen("menu");
-              }}
-            >
-              <span aria-hidden="true">☰</span>
-            </button>
-            <h1>{group.name}</h1>
+            <a className="home" href="/" aria-label="Home">
+              <img src="/icon.svg" alt="" />
+              <span aria-hidden="true">Home</span>
+            </a>
+            {/* The button covers the name too, so a tap anywhere here opens the menu. */}
+            <div className="group-title">
+              <h1>{group.name}</h1>
+              <button
+                aria-label="Menu"
+                onClick={() => {
+                  onOpen("menu");
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m6 9.5 6 6 6-6" />
+                </svg>
+              </button>
+            </div>
             <button
               className="secondary"
               onClick={() => {
