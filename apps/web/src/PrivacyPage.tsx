@@ -50,8 +50,10 @@ export function PrivacyPage() {
           need to, for example to fix a problem you tell us about.
         </p>
         <p>
-          The data is stored in Mumbai, India, by our provider Supabase. It also
-          sees your internet address when you use the app.
+          The data is stored in Mumbai, India, by our provider Supabase.
+          Encrypted copies are kept at GitHub, in case something goes wrong.
+          Cloudflare delivers the app. Supabase and Cloudflare also see your
+          internet address when you use it.
         </p>
       </section>
 
@@ -64,6 +66,9 @@ export function PrivacyPage() {
             brought back.
           </li>
           <li>Counts are erased after 12 months.</li>
+          <li>
+            Erased data can stay in our encrypted copies for up to 30 more days.
+          </li>
         </ul>
       </section>
 

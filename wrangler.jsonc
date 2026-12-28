@@ -1,0 +1,15 @@
+// How Cloudflare serves the web app: only files, no code of ours runs there.
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "bedamu",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": "./apps/web/dist",
+    // Links such as /g and /privacy are handled by the app itself.
+    "not_found_handling": "single-page-application",
+  },
+  // The free address. Turn it off when the app has its own domain.
+  "workers_dev": true,
+  // Old versions and branches must not be reachable, because they use the same database.
+  "preview_urls": false,
+}
