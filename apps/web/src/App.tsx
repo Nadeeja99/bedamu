@@ -1,10 +1,11 @@
 import type { Group } from "@bedamu/shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GroupPage } from "./GroupPage.tsx";
 import { Message } from "./Message.tsx";
 import { PrivacyPage } from "./PrivacyPage.tsx";
 import { replaceWithGroup, useRoute } from "./route.ts";
 import { StartPage } from "./StartPage.tsx";
+import { rememberOwner } from "./storage.ts";
 
 export function App() {
   const route = useRoute();
@@ -28,6 +29,9 @@ export function App() {
       </Message>
     );
   }
+  if (route.page === "owner-link") {
+    return <OwnerLink code={route.code} creatorCode={route.creatorCode} />;
+  }
   return (
     <GroupPage
       key={route.code}
@@ -36,4 +40,22 @@ export function App() {
       initial={created?.code === route.code ? created.group : null}
     />
   );
+}
+
+/**
+ * Remembers that the group belongs to this browser. Then the address becomes the link for friends, so
+ * that copying it from the address bar does not give the group away.
+ */
+function OwnerLink({
+  code,
+  creatorCode,
+}: {
+  code: string;
+  creatorCode: string;
+}) {
+  useEffect(() => {
+    rememberOwner(code, creatorCode);
+    replaceWithGroup(code);
+  }, [code, creatorCode]);
+  return null;
 }

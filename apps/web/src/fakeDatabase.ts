@@ -36,6 +36,7 @@ export function createFakeDatabase() {
 
   function run(name: string, body: Record<string, unknown>): unknown {
     if (name === "record_event") return null;
+    const isOwner = body.creator_code === creatorCode;
     if (name === "create_group") {
       const input = body as unknown as NewGroup;
       linkCode = input.code;
@@ -46,13 +47,14 @@ export function createFakeDatabase() {
         currency: input.currency,
         version: 1,
         expense_version: 1,
+        friends_can_edit: input.friends_can_edit,
         members: input.members,
         expenses: [],
         payments: [],
       };
       return group;
     }
-    if (name === "reset_link" && body.creator_code === creatorCode) {
+    if (name === "reset_link" && isOwner) {
       if (body.code !== linkCode && body.new_code !== linkCode) {
         return fail("not_found");
       }
@@ -61,10 +63,20 @@ export function createFakeDatabase() {
     }
     if (!group || body.code !== linkCode) return fail("not_found");
     if (name === "delete_group") {
-      if (body.creator_code !== creatorCode) return fail("not_found");
+      if (!isOwner) return fail("not_found");
       group = null;
       return null;
     }
+    if (name === "set_friends_can_edit") {
+      if (!isOwner) return fail("not_found");
+      return change((now) => ({
+        ...now,
+        friends_can_edit: body.friends_can_edit === true,
+      }));
+    }
+    if (name === "get_group")
+      return body.since === group.version ? null : group;
+    if (!isOwner && !group.friends_can_edit) return fail("owner_only");
     if (name === "update_group") {
       if (body.version !== group.version) return fail("stale");
       return change((now) => ({
@@ -73,8 +85,6 @@ export function createFakeDatabase() {
         currency: String(body.currency),
       }));
     }
-    if (name === "get_group")
-      return body.since === group.version ? null : group;
     if (name === "save_member") {
       const member = {
         id: String(body.id),
@@ -157,5 +167,6 @@ function isSame(
 }
 
 function fail(code: string): Response {
-  return Response.json({ code }, { status: code === "not_found" ? 404 : 409 });
+  const status = { not_found: 404, owner_only: 403 }[code] ?? 409;
+  return Response.json({ code }, { status });
 }

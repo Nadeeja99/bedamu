@@ -3,20 +3,21 @@ begin;
 
 -- One call for every function that takes a link code. %L is the link code.
 -- A new function must be added here, or the first test below fails.
-create temporary table calls (name text primary key, call text);
+create temporary table calls (name text primary key, who text, call text);
 insert into calls values
-  ('get_group', 'select public.get_group(%L)'),
-  ('update_group', 'select public.update_group(%L, 1, ''Changed'', ''USD'')'),
-  ('save_member', 'select public.save_member(%L, pg_temp.id(''1a''), ''Changed'', 1)'),
-  ('remove_member', 'select public.remove_member(%L, pg_temp.id(''1a''))'),
-  ('save_expense', 'select public.save_expense(%L, pg_temp.id(''e1''), ''Changed'', ''2027-02-15'', 100, ''LKR'', pg_temp.id(''1a''), ''exact'', jsonb_build_array(jsonb_build_object(''member_id'', pg_temp.id(''1a''), ''amount'', 100)))'),
-  ('delete_expense', 'select public.delete_expense(%L, pg_temp.id(''e1''), 1)'),
-  ('restore_expense', 'select public.restore_expense(%L, pg_temp.id(''e1''))'),
-  ('save_payment', 'select public.save_payment(%L, pg_temp.id(''f1''), pg_temp.id(''1a''), pg_temp.id(''1b''), 100, ''LKR'', 1)'),
-  ('undo_payment', 'select public.undo_payment(%L, pg_temp.id(''f1''))'),
-  ('record_event', 'select public.record_event(%L, gen_random_uuid(), ''expense_added'', gen_random_uuid())'),
-  ('reset_link', 'select public.reset_link(%L, repeat(''c'', 26), repeat(''z'', 26))'),
-  ('delete_group', 'select public.delete_group(%L, repeat(''c'', 26))');
+  ('get_group', 'anyone with the link', 'select public.get_group(%L)'),
+  ('update_group', 'editors', 'select public.update_group(%L, 1, ''Changed'', ''USD'')'),
+  ('save_member', 'editors', 'select public.save_member(%L, pg_temp.id(''1a''), ''Changed'', 1)'),
+  ('remove_member', 'editors', 'select public.remove_member(%L, pg_temp.id(''1a''))'),
+  ('save_expense', 'editors', 'select public.save_expense(%L, pg_temp.id(''e1''), ''Changed'', ''2027-02-15'', 100, ''LKR'', pg_temp.id(''1a''), ''exact'', jsonb_build_array(jsonb_build_object(''member_id'', pg_temp.id(''1a''), ''amount'', 100)))'),
+  ('delete_expense', 'editors', 'select public.delete_expense(%L, pg_temp.id(''e1''), 1)'),
+  ('restore_expense', 'editors', 'select public.restore_expense(%L, pg_temp.id(''e1''))'),
+  ('save_payment', 'editors', 'select public.save_payment(%L, pg_temp.id(''f1''), pg_temp.id(''1a''), pg_temp.id(''1b''), 100, ''LKR'', 1)'),
+  ('undo_payment', 'editors', 'select public.undo_payment(%L, pg_temp.id(''f1''))'),
+  ('record_event', 'anyone with the link', 'select public.record_event(%L, gen_random_uuid(), ''expense_added'', gen_random_uuid())'),
+  ('set_friends_can_edit', 'creator', 'select public.set_friends_can_edit(%L, repeat(''c'', 26), false)'),
+  ('reset_link', 'creator', 'select public.reset_link(%L, repeat(''c'', 26), repeat(''z'', 26))'),
+  ('delete_group', 'creator', 'select public.delete_group(%L, repeat(''c'', 26))');
 grant select on calls to anon;
 
 select set_eq(
@@ -41,7 +42,7 @@ set local role anon;
 select is(
   pg_temp.new_group(1, 'a', 'c') - 'id',
   jsonb_build_object(
-    'name', 'Night out', 'currency', 'LKR', 'version', 1, 'expense_version', 0, 'expenses', '[]'::jsonb, 'payments', '[]'::jsonb,
+    'name', 'Night out', 'currency', 'LKR', 'version', 1, 'expense_version', 0, 'friends_can_edit', true, 'expenses', '[]'::jsonb, 'payments', '[]'::jsonb,
     'members', jsonb_build_array(
       jsonb_build_object('id', pg_temp.id('1a'), 'name', 'Amal'),
       jsonb_build_object('id', pg_temp.id('1b'), 'name', 'Bimal'))),
@@ -86,8 +87,8 @@ from calls c cross join (values
   ($$repeat('a', 26)$$, 'the link code used as a creator code'),
   ('null', 'a missing creator code')
 ) w (code, description)
-where c.name in ('reset_link', 'delete_group');
-select is(public.get_group(repeat('a', 26)) - '{id,members,expenses,payments}'::text[],
+where c.who = 'creator';
+select is(public.get_group(repeat('a', 26)) - '{id,friends_can_edit,members,expenses,payments}'::text[],
   '{"name": "Night out", "currency": "LKR", "version": 1, "expense_version": 0}',
   'none of these attempts changed the group');
 
@@ -99,7 +100,7 @@ select is(pg_temp.names(public.save_member(repeat('b', 26), pg_temp.id('1a'), 'C
 select is(pg_temp.names(public.get_group(repeat('a', 26))), 'Amal, Bimal', 'the other group stays the same');
 
 -- Renaming, currency and people
-select is(public.update_group(repeat('a', 26), 1, ' Dinner ', 'USD') - '{id,members,expenses,payments}'::text[],
+select is(public.update_group(repeat('a', 26), 1, ' Dinner ', 'USD') - '{id,friends_can_edit,members,expenses,payments}'::text[],
   '{"name": "Dinner", "currency": "USD", "version": 2, "expense_version": 0}',
   'renames the group and changes its currency');
 select is(public.update_group(repeat('a', 26), 1, 'Dinner', 'USD') ->> 'version', '2', 'repeating it changes nothing');
@@ -166,6 +167,29 @@ set local role anon;
 select isnt(public.get_group(repeat('g', 26)), null, 'opens the group with the new link');
 set local role postgres;
 select is((select last_opened_at from private.groups where id = pg_temp.id('1')), now(), 'opening a group is remembered');
+
+-- A group that only its owner can change
+set local role anon;
+select is(
+  public.create_group(pg_temp.id('5'), 'Dinner', 'LKR', repeat('h', 26), repeat('i', 26),
+    jsonb_build_array(jsonb_build_object('id', pg_temp.id('5a'), 'name', 'Amal')), friends_can_edit => false) -> 'friends_can_edit',
+  'false', 'creates a group that only its owner can change');
+select pg_temp.fails(format(c.call, repeat('h', 26)), 403, 'owner_only', c.name || ' refuses a friend')
+from calls c where c.who = 'editors';
+select pg_temp.fails(format(regexp_replace(c.call, '\)$', ', creator_code => %L)'), repeat('h', 26), w.code), 403, 'owner_only',
+  c.name || ' refuses ' || w.description)
+from calls c cross join (values
+  (repeat('c', 26), 'the creator of another group'),
+  (repeat('h', 26), 'the link code used as a creator code'),
+  ('', 'an empty creator code')
+) w (code, description)
+where c.who = 'editors';
+select pg_temp.fails(format(regexp_replace(c.call, '\)$', ', creator_code => %L)'), repeat('x', 26), repeat('i', 26)), 404, 'not_found',
+  c.name || ' refuses its owner with a wrong link')
+from calls c where c.who = 'editors';
+select is(public.get_group(repeat('h', 26)) - '{id,members}'::text[],
+  '{"name": "Dinner", "currency": "LKR", "version": 1, "expense_version": 0, "friends_can_edit": false, "expenses": [], "payments": []}',
+  'a friend can still see it, and nothing changed');
 
 -- Deleting
 set local role anon;

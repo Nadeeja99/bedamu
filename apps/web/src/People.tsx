@@ -7,11 +7,13 @@ import { Avatar } from "./Avatar.tsx";
 export function People({
   code,
   members,
+  canEdit,
   onOpen,
   onChanged,
 }: {
   code: string;
   members: Member[];
+  canEdit: boolean;
   onOpen: (memberId: string) => void;
   onChanged: (group: Group) => void;
 }) {
@@ -54,7 +56,7 @@ export function People({
             </button>
           </li>
         ))}
-        {!open && (
+        {canEdit && !open && (
           <li>
             <button
               className="chip add"
@@ -68,7 +70,7 @@ export function People({
           </li>
         )}
       </ul>
-      {open && (
+      {canEdit && open && (
         <form className="add-name" onSubmit={(event) => void onSubmit(event)}>
           <label htmlFor="new-person">Name</label>
           <div className="row">

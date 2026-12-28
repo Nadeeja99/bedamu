@@ -8,6 +8,7 @@ const empty: Group = {
   currency: "LKR",
   version: 1,
   expense_version: 1,
+  friends_can_edit: true,
   members: [{ id: "a", name: "Amal" }],
   expenses: [],
   payments: [],
@@ -16,6 +17,10 @@ const empty: Group = {
 it("invites friends to a group without expenses", () => {
   expect(getShareMessage(empty, "LINK")).toBe(
     "Night out\nAdd what you paid: LINK",
+  );
+  const viewOnly = { ...empty, friends_can_edit: false };
+  expect(getShareMessage(viewOnly, "LINK")).toBe(
+    "Night out\nSee who pays whom: LINK",
   );
 });
 

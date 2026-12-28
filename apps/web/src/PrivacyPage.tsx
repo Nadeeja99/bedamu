@@ -36,8 +36,8 @@ export function PrivacyPage() {
             from flooding the app. It is not connected to your group.
           </li>
           <li>
-            <b>In this browser:</b> the links to your groups, and expenses that
-            are still waiting to be sent.
+            <b>In this browser:</b> the links to your groups, which of them you
+            started, and expenses that are still waiting to be sent.
           </li>
         </ul>
       </section>
@@ -45,9 +45,10 @@ export function PrivacyPage() {
       <section>
         <h2>Who can see it</h2>
         <p>
-          Anyone who has the link of a group can see and change everything in
-          it. Share it only with people you trust. We look at a group only if we
-          need to, for example to fix a problem you tell us about.
+          Anyone who has the link of a group can see everything in it. The
+          person who started the group decides if others can change it too.
+          Share the link only with people you trust. We look at a group only if
+          we need to, for example to fix a problem you tell us about.
         </p>
         <p>
           The data is stored in Mumbai, India, by our provider Supabase.
@@ -75,13 +76,13 @@ export function PrivacyPage() {
       <section>
         <h2>Delete my data</h2>
         <p>
-          This deletes the groups that were started in this browser, and
-          everything this browser remembers. In a group that a friend started,
-          ask that friend to delete it.
+          This deletes the groups that you started in this browser, or opened
+          here with your owner link, and everything this browser remembers. In a
+          group that a friend started, ask that friend to delete it.
         </p>
         <ConfirmButton
           label="Delete my data"
-          explanation="The groups you started in this browser will be deleted for everyone in them. You cannot undo this. You also lose the links to your other groups here, and expenses that are still waiting to be sent."
+          explanation="The groups you started, or opened here with your owner link, will be deleted for everyone in them. You cannot undo this. You also lose the links to your other groups here, and expenses that are still waiting to be sent."
           confirmLabel="Yes, delete my data"
           onConfirm={async () => {
             await deleteMyData();

@@ -20,6 +20,8 @@ export interface Notice {
 interface GroupViewProps {
   code: string;
   group: Group;
+  /** Friends may only be allowed to look. */
+  canEdit: boolean;
   offline: boolean;
   /** A payment is being saved. */
   busy: boolean;
@@ -45,6 +47,7 @@ interface GroupViewProps {
 export function GroupView({
   code,
   group,
+  canEdit,
   offline,
   busy,
   unsent,
@@ -92,9 +95,15 @@ export function GroupView({
           <People
             code={code}
             members={members}
+            canEdit={canEdit}
             onOpen={onOpen}
             onChanged={onChanged}
           />
+          {!canEdit && (
+            <p className="view-only">
+              Only the person who started this group can change it.
+            </p>
+          )}
         </header>
       )}
       {offline && (
@@ -112,6 +121,7 @@ export function GroupView({
           <PaymentList
             group={group}
             nameOf={nameOf}
+            canEdit={canEdit}
             busy={busy}
             onPaid={onPaid}
           />
@@ -133,16 +143,18 @@ export function GroupView({
                           {formatMoney(payment.amount, payment.currency)}
                         </span>
                       </span>
-                      <button
-                        className="quiet"
-                        aria-label={`Undo: ${people}`}
-                        disabled={busy}
-                        onClick={() => {
-                          onUndoPaid(payment.id);
-                        }}
-                      >
-                        Undo
-                      </button>
+                      {canEdit && (
+                        <button
+                          className="quiet"
+                          aria-label={`Undo: ${people}`}
+                          disabled={busy}
+                          onClick={() => {
+                            onUndoPaid(payment.id);
+                          }}
+                        >
+                          Undo
+                        </button>
+                      )}
                     </li>
                   );
                 })}
@@ -154,17 +166,21 @@ export function GroupView({
 
       {panel ?? (
         <>
-          <div className="add-expense">
-            {notice && <NoticeBox notice={notice} onDismiss={onDismiss} />}
-            <button
-              className="button"
-              onClick={() => {
-                onOpen("new");
-              }}
-            >
-              <span aria-hidden="true">+</span> Add expense
-            </button>
-          </div>
+          {(canEdit || notice) && (
+            <div className="add-expense">
+              {notice && <NoticeBox notice={notice} onDismiss={onDismiss} />}
+              {canEdit && (
+                <button
+                  className="button"
+                  onClick={() => {
+                    onOpen("new");
+                  }}
+                >
+                  <span aria-hidden="true">+</span> Add expense
+                </button>
+              )}
+            </div>
+          )}
           <section
             className="card expense-list"
             aria-labelledby="expenses-title"
@@ -214,25 +230,21 @@ export function GroupView({
               ))}
               {expenses.map((expense) => (
                 <li key={expense.id}>
-                  <button
-                    className="expense"
-                    onClick={() => {
-                      onOpen(expense.id);
-                    }}
-                  >
-                    <span className="title">{expense.title || "Expense"}</span>
-                    <span className="money">
-                      {formatMoney(expense.amount, expense.currency)}
-                    </span>
-                    <span className="detail">
-                      {nameOf(expense.paid_by_member_id)} paid ·{" "}
-                      {shortDate(expense.spent_on)}
-                    </span>
-                    <span className="detail">
-                      {describeShares(expense, members.length, nameOf)}
-                    </span>
-                    <EditIcon />
-                  </button>
+                  {canEdit ? (
+                    <button
+                      className="expense"
+                      onClick={() => {
+                        onOpen(expense.id);
+                      }}
+                    >
+                      <ExpenseText group={group} expense={expense} cut />
+                      <EditIcon />
+                    </button>
+                  ) : (
+                    <div className="expense">
+                      <ExpenseText group={group} expense={expense} />
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -273,16 +285,24 @@ function NoticeBox({
 function PaymentList({
   group,
   nameOf,
+  canEdit,
   busy,
   onPaid,
 }: {
   group: Group;
   nameOf: (id: string) => string;
+  canEdit: boolean;
   busy: boolean;
   onPaid: (line: PaymentLine) => void;
 }) {
   if (group.expenses.length === 0) {
-    return <p>Add an expense to see who pays whom.</p>;
+    return (
+      <p>
+        {canEdit
+          ? "Add an expense to see who pays whom."
+          : "There are no expenses yet."}
+      </p>
+    );
   }
   const lines = getPaymentLines(group);
   if (lines.length === 0) return <p>All settled. Nobody has to pay.</p>;
@@ -297,15 +317,17 @@ function PaymentList({
             <span className="money">
               {formatMoney(line.amount, group.currency)}
             </span>
-            <button
-              aria-label={`Paid: ${nameOf(line.from)} to ${nameOf(line.to)}`}
-              disabled={busy}
-              onClick={() => {
-                onPaid(line);
-              }}
-            >
-              Paid
-            </button>
+            {canEdit && (
+              <button
+                aria-label={`Paid: ${nameOf(line.from)} to ${nameOf(line.to)}`}
+                disabled={busy}
+                onClick={() => {
+                  onPaid(line);
+                }}
+              >
+                Paid
+              </button>
+            )}
           </div>
         </li>
       ))}
@@ -313,18 +335,41 @@ function PaymentList({
   );
 }
 
-/** Such as "Shared by Amal, Bimal, Dilini". Long lists are cut, and opening the expense shows all. */
-function describeShares(
-  expense: Expense,
-  memberCount: number,
-  nameOf: (id: string) => string,
-): string {
-  const names = expense.shares.map((share) => nameOf(share.member_id));
+function ExpenseText({
+  group,
+  expense,
+  cut = false,
+}: {
+  group: Group;
+  expense: Expense;
+  /** Shortens long lists of names. Only for rows that open, because that shows all of them. */
+  cut?: boolean;
+}) {
+  return (
+    <>
+      <span className="title">{expense.title || "Expense"}</span>
+      <span className="money">
+        {formatMoney(expense.amount, expense.currency)}
+      </span>
+      <span className="detail">
+        {getMemberName(group, expense.paid_by_member_id)} paid ·{" "}
+        {shortDate(expense.spent_on)}
+      </span>
+      <span className="detail">{describeShares(group, expense, cut)}</span>
+    </>
+  );
+}
+
+/** Such as "Shared by Amal, Bimal, Dilini". */
+function describeShares(group: Group, expense: Expense, cut: boolean): string {
+  const names = expense.shares.map((share) =>
+    getMemberName(group, share.member_id),
+  );
   if (names.length === 1) return `Only for ${names.join()}`;
-  if (names.length === memberCount) {
-    return `Shared by everyone (${String(memberCount)})`;
+  if (names.length === group.members.length) {
+    return `Shared by everyone (${String(names.length)})`;
   }
-  const shown = names.length > 5 ? names.slice(0, 4) : names;
+  const shown = cut && names.length > 5 ? names.slice(0, 4) : names;
   const more = names.length - shown.length;
   return `Shared by ${shown.join(", ")}${more > 0 ? ` and ${String(more)} more` : ""}`;
 }

@@ -1,5 +1,6 @@
 import type { Group, PaymentLine } from "@bedamu/shared";
 import { DATABASE_URL, PUBLIC_KEY } from "./config.ts";
+import { getSavedGroup } from "./storage.ts";
 
 const MESSAGES = {
   offline: "No connection. Check your signal and try again.",
@@ -7,6 +8,7 @@ const MESSAGES = {
   too_many_requests:
     "Too many new entries came from your network. Please try again in an hour.",
   not_found: "This group could not be opened. The link may have been reset.",
+  owner_only: "Only the person who started this group can change it.",
   stale: "Someone else changed this first.",
   name_taken: "Someone in this group already has that name.",
   member_removed: "Someone in this expense was removed from the group.",
@@ -72,6 +74,14 @@ function readProblemCode(text: string): ProblemCode {
   return "other";
 }
 
+/** A change to a group. The creator code goes with it if this browser has it. */
+const change = (name: string, code: string, body: object) =>
+  call(name, {
+    ...body,
+    code,
+    creator_code: getSavedGroup(code)?.creatorCode,
+  }) as Promise<Group>;
+
 export interface NewGroup {
   id: string;
   name: string;
@@ -79,6 +89,7 @@ export interface NewGroup {
   code: string;
   creator_code: string;
   members: { id: string; name: string }[];
+  friends_can_edit: boolean;
 }
 
 export interface ExpenseInput {
@@ -103,11 +114,21 @@ export const getGroup = (code: string, since: number | null) =>
 
 /** The currency can change only while there are no expenses and payments. */
 export const updateGroup = (code: string, group: Group) =>
-  call("update_group", {
-    code,
+  change("update_group", code, {
     version: group.version,
     name: group.name,
     currency: group.currency,
+  });
+
+export const setFriendsCanEdit = (
+  code: string,
+  creatorCode: string,
+  friendsCanEdit: boolean,
+) =>
+  call("set_friends_can_edit", {
+    code,
+    creator_code: creatorCode,
+    friends_can_edit: friendsCanEdit,
   }) as Promise<Group>;
 
 /** Sending the same new code again is safe, for when the reply was lost. */
@@ -122,16 +143,16 @@ export const deleteGroup = (code: string, creatorCode: string) =>
   call("delete_group", { code, creator_code: creatorCode }) as Promise<null>;
 
 export const addMember = (code: string, id: string, name: string) =>
-  call("save_member", { code, id, name }) as Promise<Group>;
+  change("save_member", code, { id, name });
 
 export const saveExpense = (code: string, expense: ExpenseInput) =>
-  call("save_expense", { code, ...expense }) as Promise<Group>;
+  change("save_expense", code, { ...expense });
 
 export const deleteExpense = (code: string, id: string, version: number) =>
-  call("delete_expense", { code, id, version }) as Promise<Group>;
+  change("delete_expense", code, { id, version });
 
 export const restoreExpense = (code: string, id: string) =>
-  call("restore_expense", { code, id }) as Promise<Group>;
+  change("restore_expense", code, { id });
 
 /** "group" is the version the line was read from. If it is not the latest, this is refused. */
 export const savePayment = (
@@ -140,18 +161,17 @@ export const savePayment = (
   line: PaymentLine,
   group: Group,
 ) =>
-  call("save_payment", {
-    code,
+  change("save_payment", code, {
     id,
     from_member_id: line.from,
     to_member_id: line.to,
     amount: line.amount,
     currency: group.currency,
     version: group.version,
-  }) as Promise<Group>;
+  });
 
 export const undoPayment = (code: string, id: string) =>
-  call("undo_payment", { code, id }) as Promise<Group>;
+  change("undo_payment", code, { id });
 
 /** Counts only: never send a name, title or amount. */
 export function recordEvent(

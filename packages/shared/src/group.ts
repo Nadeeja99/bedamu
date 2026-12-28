@@ -14,6 +14,8 @@ export interface Group {
   version: number;
   /** Goes up when an expense changes in a way that affects who pays whom. */
   expense_version: number;
+  /** If not, only the owner can change the group. */
+  friends_can_edit: boolean;
   /** In list order. */
   members: Member[];
   /** Newest first. */
