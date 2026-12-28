@@ -43,3 +43,14 @@ jobs:
       # An empty, temporary database, so no password for the online one is needed here.
       - run: pnpm exec supabase db start
       - run: pnpm exec supabase test db
+      # What Supabase uses to answer the app. The browser test sends its requests here.
+      - name: Start the API of the temporary database
+        run: |
+          docker run --detach --network host \
+            --env PGRST_DB_URI=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
+            --env PGRST_DB_SCHEMAS=public \
+            --env PGRST_DB_ANON_ROLE=anon \
+            --env PGRST_SERVER_PORT=54321 \
+            postgrest/postgrest:v16.8
+          curl --silent --fail --output /dev/null --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:54321/
+      - run: pnpm test:browser

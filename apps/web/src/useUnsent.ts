@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { recordEvent, saveExpense, toProblem } from "./api.ts";
 import {
   addUnsent,
-  getBrowserId,
   getUnsent,
   removeUnsent,
   type UnsentExpense,
@@ -72,7 +71,7 @@ export function useUnsent({ code, groupId, show, refresh }: UnsentOptions) {
         show(await saveExpense(code, expense));
         remove(expense.id);
         setNoSignal(false);
-        recordEvent(code, getBrowserId(), "expense_added", {
+        void recordEvent(code, "expense_added", {
           seconds: Math.round(seconds * 10) / 10,
           another,
         });

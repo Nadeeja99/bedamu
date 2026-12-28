@@ -27,9 +27,10 @@ export function PrivacyPage() {
             enough.
           </li>
           <li>
-            <b>Counts:</b> a random number for this browser, and how long it
-            takes to add an expense. This shows us what to improve. It contains
-            no names or amounts.
+            <b>Counts:</b> a random number for this browser, together with when
+            it opens a group for the first time, when it adds an expense and how
+            long that takes, and when everything in a group is marked as paid.
+            This shows us what to improve. It contains no names or amounts.
           </li>
           <li>
             <b>Your internet address:</b> kept for about a day, to stop scripts
