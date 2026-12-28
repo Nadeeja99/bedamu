@@ -10,6 +10,13 @@
   --tint: #f3e7ec;
   --page: #f5eff2;
   --white: #ffffff;
+  --green: #1e6b45;
+  --person-0: #6a1736;
+  --person-1: #17615d;
+  --person-2: #8a4b00;
+  --person-3: #27508f;
+  --person-4: #2f6b3a;
+  --person-5: #5c3a8c;
   --radius: 12px;
   --card-radius: 20px;
   color-scheme: light;
@@ -446,27 +453,27 @@ button:disabled {
 }
 
 .color-0 {
-  background: #6a1736;
+  background: var(--person-0);
 }
 
 .color-1 {
-  background: #17615d;
+  background: var(--person-1);
 }
 
 .color-2 {
-  background: #8a4b00;
+  background: var(--person-2);
 }
 
 .color-3 {
-  background: #27508f;
+  background: var(--person-3);
 }
 
 .color-4 {
-  background: #2f6b3a;
+  background: var(--person-4);
 }
 
 .color-5 {
-  background: #5c3a8c;
+  background: var(--person-5);
 }
 
 .detail {
@@ -623,7 +630,7 @@ button:disabled {
 }
 
 .gets-back {
-  color: #1e6b45;
+  color: var(--green);
 }
 
 .gets-back .label {

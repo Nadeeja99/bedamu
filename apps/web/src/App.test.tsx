@@ -22,6 +22,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -479,6 +480,86 @@ it("shows the total, everyone's balance, and who shared an expense", async () =>
   ]);
 });
 
+/** Collects what is written in a picture. The test browser cannot draw. */
+function stubDrawing() {
+  const written: string[] = [];
+  const context = new Proxy<Record<string, unknown>>(
+    {
+      fillText: (text: string) => written.push(text),
+      measureText: (text: string) => ({ width: text.length * 10 }),
+    },
+    { get: (target, name: string) => target[name] ?? (() => undefined) },
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+    context as unknown as CanvasRenderingContext2D &
+      ImageBitmapRenderingContext,
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) => {
+    done(new Blob(["picture"], { type: "image/png" }));
+  });
+  return written;
+}
+
+it("saves the group as an image without its link", async () => {
+  const written = stubDrawing();
+  let savedAs = "";
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    savedAs = this.download;
+  });
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Paid: Bimal to Amal");
+  await screen.findByRole("region", { name: "Marked as paid" });
+  tap("Share");
+  tap("Save as image");
+  await screen.findByText(/^Saved/);
+
+  expect(savedAs).toBe(`${database.getGroup()?.name ?? ""}.png`);
+  for (const text of [
+    "LKR 900.00",
+    "Chathu pays Amal",
+    "Bimal paid Amal",
+    "Paid LKR 900.00 · Share LKR 300.00",
+    "Gets back LKR 300.00",
+    "Settled",
+    "Pays LKR 300.00",
+    "Food",
+    "Shared by: Everyone",
+  ]) {
+    expect(written).toContain(text);
+  }
+  expect(written.join()).not.toContain(location.hash.slice(1));
+  expect(written.join()).not.toContain("http");
+});
+
+it("opens the share sheet on an iPhone, and says when an image cannot be saved", async () => {
+  stubDrawing();
+  const share = vi.fn((data: ShareData) => {
+    expect(data.files?.[0]?.type).toBe("image/png");
+    return Promise.reject(new DOMException("closed", "AbortError"));
+  });
+  vi.stubGlobal("navigator", {
+    userAgent: "iPhone",
+    maxTouchPoints: 5,
+    canShare: () => true,
+    share,
+  });
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Share");
+  tap("Save as image");
+  await waitFor(() => {
+    expect(share).toHaveBeenCalledOnce();
+  });
+  expect(screen.queryByText(/^Could not/)).toBeNull();
+
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  tap("Save as image");
+  await screen.findByText(/^Could not save it here/);
+});
+
 it("prints the group without its link, and says when printing is not possible", async () => {
   const print = vi.fn(() => {
     expect(document.title).toBe(database.getGroup()?.name);
@@ -580,15 +661,21 @@ it("shares the same amounts as the screen, with the link", async () => {
   tap("Copy message");
   await screen.findByText(/^Copied/);
 
-  const message = [
-    `${database.getGroup()?.name ?? ""}: LKR 900.00`,
-    "Bimal pays Amal LKR 300.00",
-    "Chathu pays Amal LKR 300.00",
-    `Details: ${location.origin}/g${location.hash}`,
-  ].join("\n");
-  expect(copied).toHaveBeenCalledWith(message);
+  const write = (star: string, line: string) =>
+    [
+      `${database.getGroup()?.name ?? ""}: LKR 900.00`,
+      "",
+      `${star}Bimal pays Amal LKR 300.00${star}`,
+      `${star}Chathu pays Amal LKR 300.00${star}`,
+      "",
+      `${line}Details: ${location.origin}/g${location.hash}${line}`,
+    ].join("\n");
+  expect(copied).toHaveBeenCalledWith(write("", ""));
+  expect(document.querySelector(".share-message")?.textContent).toBe(
+    write("", ""),
+  );
   expect(whatsApp.getAttribute("href")).toBe(
-    `whatsapp://send?text=${encodeURIComponent(message)}`,
+    `whatsapp://send?text=${encodeURIComponent(write("*", "_"))}`,
   );
   expect(screen.getByText(/Anyone with this link/)).toBeDefined();
 });
@@ -855,6 +942,17 @@ it("lets the owner edit on another phone with the owner link", async () => {
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: /Add expense/ }));
   await addExpense("900", "Food");
+});
+
+it("opens a link that a chat app took together with the sign for italics", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  const link = `/g${location.hash}`;
+  cleanup();
+  history.replaceState(null, "", `${link}_`);
+  render(<App />);
+  await screen.findByText("Food");
+  expect(answer().textContent).toContain("Bimal pays AmalLKR 300.00");
 });
 
 it("explains an owner link that is incomplete", () => {

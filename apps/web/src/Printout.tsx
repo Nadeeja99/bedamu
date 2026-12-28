@@ -5,11 +5,11 @@ import {
   getPaymentLines,
   getPersonBalances,
   getTotal,
-  type Expense,
   type Group,
 } from "@bedamu/shared";
 import { Avatar } from "./Avatar.tsx";
 import { longDate, shortDate } from "./dates.ts";
+import { listShares } from "./listShares.ts";
 
 /**
  * The group on paper. Only shows when the page is printed or saved as a PDF. It has no link to the
@@ -144,7 +144,7 @@ export function Printout({ group }: { group: Group }) {
                   <b>{expense.title || "Expense"}</b>
                 </td>
                 <td>{nameOf(expense.paid_by_member_id)}</td>
-                <td>{listShares(expense, members.length, nameOf)}</td>
+                <td>{listShares(group, expense)}</td>
                 <td className="money">
                   <b>{formatMoney(expense.amount, expense.currency)}</b>
                 </td>
@@ -162,22 +162,4 @@ export function Printout({ group }: { group: Group }) {
       </footer>
     </article>
   );
-}
-
-/** Everyone by name, and with their amount when it was not split equally. */
-function listShares(
-  { shares, split_type, currency }: Expense,
-  memberCount: number,
-  nameOf: (id: string) => string,
-): string {
-  if (split_type === "exact") {
-    return shares
-      .map(
-        ({ member_id, amount }) =>
-          `${nameOf(member_id)} ${formatMoney(amount, currency)}`,
-      )
-      .join(", ");
-  }
-  if (shares.length === memberCount) return "Everyone";
-  return shares.map(({ member_id }) => nameOf(member_id)).join(", ");
 }

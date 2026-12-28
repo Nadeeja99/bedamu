@@ -9,7 +9,7 @@ Live: https://bedamu.nhplabs.workers.dev
 
 - Splits each expense equally between the people who shared it, or by exact amounts
 - Shows who pays whom, everyone's balance, and which payments are marked as paid
-- Shares a group with a link or a WhatsApp message, and saves it as a PDF
+- Shares a group with a link or a WhatsApp message, and saves it as an image or a PDF
 - Keeps new expenses on the phone when there is no signal, and sends them later
 
 ## Who can see and edit a group
