@@ -35,7 +35,7 @@ export function parseAmount(text: string, currency: string): number | null {
 }
 
 /**
- * Shows an amount without its currency: 3,956 or 1,250.50. Hides decimals when they are zero.
+ * Shows an amount without its currency: 3,956.00 in LKR, 1,000 in JPY.
  * Totals and payments can be larger than one expense, so MAX_AMOUNT does not apply here.
  */
 export function formatNumber(amount: number, currency: string): string {
@@ -48,10 +48,10 @@ export function formatNumber(amount: number, currency: string): string {
   const whole = digits.slice(0, split).replace(/\B(?=(\d{3})+$)/g, ",");
   const fraction = digits.slice(split);
 
-  return /[1-9]/.test(fraction) ? `${whole}.${fraction}` : whole;
+  return fraction ? `${whole}.${fraction}` : whole;
 }
 
-/** Shows an amount with its currency: LKR 3,956. */
+/** Shows an amount with its currency: LKR 3,956.00. */
 export function formatMoney(amount: number, currency: string): string {
   return `${currency} ${formatNumber(amount, currency)}`;
 }

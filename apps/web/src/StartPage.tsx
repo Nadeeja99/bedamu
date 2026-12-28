@@ -5,6 +5,7 @@ import { newCode } from "./codes.ts";
 import { CurrencyField } from "./CurrencyField.tsx";
 import { guessCurrency } from "./currencyGuess.ts";
 import { longDate } from "./dates.ts";
+import { Example } from "./Example.tsx";
 import { MyGroups } from "./MyGroups.tsx";
 import { rememberGroup } from "./storage.ts";
 
@@ -77,82 +78,92 @@ export function StartPage({
   }
 
   return (
-    <main className="page">
-      <header className="intro">
+    <>
+      <header className="top-bar">
         <p className="brand">{APP_NAME}</p>
-        <h1>Split any bill</h1>
-        <p>Add people, add what was paid, see who pays whom. No sign-up.</p>
+        <a className="quiet" href="/privacy">
+          Privacy
+        </a>
       </header>
-
-      <form className="add-name" onSubmit={onAddName}>
-        <label htmlFor="name">Who was there? Include yourself.</label>
-        <div className="row">
-          <input
-            id="name"
-            ref={nameField}
-            value={typed}
-            onChange={(event) => {
-              setTyped(event.target.value);
-            }}
-            placeholder={names.length === 0 ? "Type a name" : "Next name"}
-            autoComplete="off"
-            autoCapitalize="words"
-            enterKeyHint="next"
-            maxLength={500}
-            autoFocus
-          />
-          <button className="secondary" type="submit">
-            Add
-          </button>
+      <main className="page start">
+        <div className="intro">
+          <h1>Split any bill</h1>
+          <p>Add people, add what was paid, see who pays whom. No sign-up.</p>
         </div>
-      </form>
-
-      {names.length > 0 && (
-        <ul className="people" aria-label="People">
-          {names.map((name) => (
-            <li key={name}>
-              <button
-                className="chip"
-                aria-label={`Remove ${name}`}
-                onClick={() => {
-                  setNames(names.filter((other) => other !== name));
+        <div className="start-form card">
+          <form className="add-name" onSubmit={onAddName}>
+            <label htmlFor="name">Who was there? Include yourself.</label>
+            <div className="row">
+              <input
+                id="name"
+                ref={nameField}
+                value={typed}
+                onChange={(event) => {
+                  setTyped(event.target.value);
                 }}
-              >
-                {name} <span aria-hidden="true">×</span>
+                placeholder={names.length === 0 ? "Type a name" : "Next name"}
+                autoComplete="off"
+                autoCapitalize="words"
+                enterKeyHint="next"
+                maxLength={500}
+                autoFocus
+              />
+              <button className="secondary" type="submit">
+                Add
               </button>
-            </li>
-          ))}
-        </ul>
-      )}
+            </div>
+          </form>
 
-      <div className="options">
-        <div>
-          <label htmlFor="title">Group name (optional)</label>
-          <input
-            id="title"
-            value={title}
-            onChange={(event) => {
-              setTitle(event.target.value);
-            }}
-            placeholder={longDate()}
-            autoComplete="off"
-            maxLength={80}
-          />
+          {names.length > 0 && (
+            <ul className="people" aria-label="People">
+              {names.map((name) => (
+                <li key={name}>
+                  <button
+                    className="chip"
+                    aria-label={`Remove ${name}`}
+                    onClick={() => {
+                      setNames(names.filter((other) => other !== name));
+                    }}
+                  >
+                    {name} <span aria-hidden="true">×</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="options">
+            <div>
+              <label htmlFor="title">Group name (optional)</label>
+              <input
+                id="title"
+                value={title}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                }}
+                placeholder={longDate()}
+                autoComplete="off"
+                maxLength={80}
+              />
+            </div>
+            <CurrencyField value={currency} onChange={setCurrency} />
+          </div>
+
+          <p className="problem" role="alert">
+            {message}
+          </p>
+          <button
+            className="button"
+            disabled={busy}
+            onClick={() => void start()}
+          >
+            {busy ? "Starting..." : "Add the first expense"}
+          </button>
+          <MyGroups />
         </div>
-        <CurrencyField value={currency} onChange={setCurrency} />
-      </div>
-
-      <p className="problem" role="alert">
-        {message}
-      </p>
-      <button className="button" disabled={busy} onClick={() => void start()}>
-        {busy ? "Starting..." : "Add the first expense"}
-      </button>
-      <MyGroups />
-      <a className="quiet privacy-link" href="/privacy">
-        Privacy
-      </a>
-    </main>
+        <Example />
+      </main>
+    </>
   );
 }
 

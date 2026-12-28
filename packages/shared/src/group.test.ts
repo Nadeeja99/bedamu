@@ -4,9 +4,9 @@ import { everyone, expense, nightOut } from "./nightOut.ts";
 import { expenseIdStartingAt } from "./testing.ts";
 
 const expected = [
-  { from: "Bimal", to: "Amal", amount: 395_600 },
-  { from: "Dilini", to: "Amal", amount: 362_200 },
-  { from: "Chathu", to: "Amal", amount: 194_300 },
+  { from: "Bimal", to: "Amal", amount: 395_591 },
+  { from: "Dilini", to: "Amal", amount: 362_258 },
+  { from: "Chathu", to: "Amal", amount: 194_259 },
 ];
 
 const allPaid = expected.map((line, index) => ({

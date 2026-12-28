@@ -63,6 +63,8 @@ export function goToStart(): void {
 
 export function openForm(form: string): void {
   history.pushState({ form }, "");
+  // Browsers bring the old position back when the form closes.
+  window.scrollTo(0, 0);
   announce();
 }
 

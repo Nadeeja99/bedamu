@@ -27,11 +27,3 @@ export function getDecimals(currency: string): number {
   if (decimals === undefined) throw new Error("Unknown currency");
   return decimals;
 }
-
-/**
- * The smallest amount people really pay, in minor units.
- * Nobody pays cents in Sri Lanka, so LKR uses whole rupees.
- */
-export function getPayableStep(currency: string): number {
-  return currency === "LKR" ? 10 ** getDecimals(currency) : 1;
-}

@@ -8,25 +8,25 @@ it("lists what Bimal pays for, adding up to the payment", () => {
   expect(
     summary.items.map(({ expense, amount }) => [expense.title, amount]),
   ).toEqual([
-    ["Cigarettes", 33_300],
+    ["Cigarettes", 33_333],
     ["Tonic", 30_000],
-    ["Food", 149_000],
-    ["Gin bottle", 183_300],
+    ["Food", 148_925],
+    ["Gin bottle", 183_333],
   ]);
-  expect(summary.itemsTotal).toBe(395_600);
-  expect(summary.openTotal).toBe(395_600);
+  expect(summary.itemsTotal).toBe(395_591);
+  expect(summary.openTotal).toBe(395_591);
   expect(summary.pays).toEqual([
-    { from: "Bimal", to: "Amal", amount: 395_600 },
+    { from: "Bimal", to: "Amal", amount: 395_591 },
   ]);
 });
 
 it("shows both sides for someone who also paid", () => {
   const summary = getPersonSummary(nightOut, "Chathu");
 
-  expect(summary.itemsTotal).toBe(294_300);
+  expect(summary.itemsTotal).toBe(294_259);
   expect(summary.paidFor.map(({ title }) => title)).toEqual(["Cigarettes"]);
   expect(summary.paidForTotal).toBe(100_000);
-  expect(summary.openTotal).toBe(194_300);
+  expect(summary.openTotal).toBe(194_259);
 });
 
 it("adds up what the one who paid gets back", () => {
@@ -34,7 +34,7 @@ it("adds up what the one who paid gets back", () => {
 
   expect(summary.pays).toEqual([]);
   expect(summary.getsBack).toHaveLength(3);
-  expect(summary.openTotal).toBe(952_100);
+  expect(summary.openTotal).toBe(952_108);
 });
 
 it("always explains the result: paid for, minus share, plus and minus payments", () => {
@@ -45,7 +45,7 @@ it("always explains the result: paid for, minus share, plus and minus payments",
         id: "payment",
         from_member_id: "Bimal",
         to_member_id: "Amal",
-        amount: 395_600,
+        amount: 395_591,
         currency: "LKR",
         expense_version: 5,
       },

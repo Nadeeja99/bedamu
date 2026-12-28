@@ -102,8 +102,8 @@ it("shows who pays whom after an amount and Save", async () => {
   expect(button("Save").disabled).toBe(true);
   await addExpense("900", "Food");
 
-  expect(answer().textContent).toContain("Bimal pays AmalLKR 300");
-  expect(answer().textContent).toContain("Chathu pays AmalLKR 300");
+  expect(answer().textContent).toContain("Bimal pays AmalLKR 300.00");
+  expect(answer().textContent).toContain("Chathu pays AmalLKR 300.00");
   expect(screen.getByText("Amal paid, shared by all")).toBeDefined();
 });
 
@@ -137,14 +137,16 @@ it("keeps Save off until exact amounts add up", async () => {
   type(/^Amount/, "1000");
   fireEvent.click(field("Exact amounts"));
   type("Amal", "700");
-  expect(screen.getByRole("status").textContent).toBe("LKR 300 left to assign");
+  expect(screen.getByRole("status").textContent).toBe(
+    "LKR 300.00 left to assign",
+  );
   expect(button("Save").disabled).toBe(true);
 
   type("Bimal", "300");
   expect(button("Save").disabled).toBe(false);
   tap("Save");
   await waitFor(() => {
-    expect(answer().textContent).toContain("Bimal pays AmalLKR 300");
+    expect(answer().textContent).toContain("Bimal pays AmalLKR 300.00");
   });
 });
 
@@ -288,7 +290,7 @@ it("edits, deletes and brings back an expense", async () => {
   type(/^Amount/, "1200");
   tap("Save");
   await waitFor(() => {
-    expect(answer().textContent).toContain("LKR 400");
+    expect(answer().textContent).toContain("LKR 400.00");
   });
 
   tap(/^Food/);
@@ -316,7 +318,7 @@ it("does not overwrite a friend's change", async () => {
 
   await screen.findByText(/Someone else changed this first/);
   expect((field(/^For/) as HTMLInputElement).value).toBe("Dinner");
-  expect((field(/^Amount/) as HTMLInputElement).value).toBe("900");
+  expect((field(/^Amount/) as HTMLInputElement).value).toBe("900.00");
   expect(database.getGroup()?.expenses[0]?.amount).toBe(90000);
 });
 
@@ -363,9 +365,10 @@ it("marks one payment as paid without changing the others, and undoes it", async
   await addExpense("900", "Food");
   tap("Paid: Bimal to Amal");
 
-  await screen.findByText(/Bimal paid Amal LKR 300/);
+  const paid = await screen.findByRole("region", { name: "Marked as paid" });
+  expect(paid.textContent).toContain("Bimal paid Amal LKR 300.00");
   expect(answer().textContent).not.toContain("Bimal");
-  expect(answer().textContent).toContain("Chathu pays AmalLKR 300");
+  expect(answer().textContent).toContain("Chathu pays AmalLKR 300.00");
 
   tap("Paid: Chathu to Amal");
   await waitFor(() => {
@@ -374,7 +377,7 @@ it("marks one payment as paid without changing the others, and undoes it", async
 
   tap("Undo: Bimal paid Amal");
   await waitFor(() => {
-    expect(answer().textContent).toContain("Bimal pays AmalLKR 300");
+    expect(answer().textContent).toContain("Bimal pays AmalLKR 300.00");
   });
   expect(answer().textContent).not.toContain("Chathu");
 });
@@ -385,7 +388,8 @@ it("still marks a payment as paid when a friend changed something else", async (
   database.change((group) => ({ ...group, name: "Birthday" }));
   tap("Paid: Bimal to Amal");
 
-  await screen.findByText(/Bimal paid Amal LKR 300/);
+  const paid = await screen.findByRole("region", { name: "Marked as paid" });
+  expect(paid.textContent).toContain("Bimal paid Amal LKR 300.00");
   expect(database.getGroup()?.payments).toHaveLength(1);
 });
 
@@ -428,7 +432,28 @@ it("does not mark a payment as paid when its amount changed", async () => {
 
   await screen.findByText(/The list is up to date again/);
   expect(database.getGroup()?.payments).toEqual([]);
-  expect(answer().textContent).toContain("Bimal pays AmalLKR 600");
+  expect(answer().textContent).toContain("Bimal pays AmalLKR 600.00");
+});
+
+it("shows an example that adds up, and does not save it", () => {
+  render(<App />);
+  const example = screen.getByRole("region", { name: /^Example/ });
+  expect(example.textContent).toContain("Chathu pays AmalLKR 2,500.00");
+  expect(example.textContent).toContain("Bimal pays AmalLKR 1,000.00");
+  expect(database.calls).toEqual([]);
+});
+
+it("keeps who pays whom beside an open form, where Paid leaves the form alone", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Add expense");
+  type(/^Amount/, "50");
+  // Nothing else in the group can be opened from here, so nothing typed gets lost.
+  expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
+
+  tap("Paid: Bimal to Amal");
+  await screen.findByRole("button", { name: "Undo: Bimal paid Amal" });
+  expect((field(/^Amount/) as HTMLInputElement).value).toBe("50");
 });
 
 it("explains one person's amount", async () => {
@@ -436,9 +461,9 @@ it("explains one person's amount", async () => {
   await addExpense("900", "Food");
   tap("Bimal");
 
-  await screen.findByRole("heading", { name: "Pays LKR 300" });
+  await screen.findByRole("heading", { name: "Pays LKR 300.00" });
   const share = screen.getByRole("region", { name: "Share of the expenses" });
-  expect(share.textContent).toContain("FoodLKR 300Part of LKR 900");
+  expect(share.textContent).toContain("FoodLKR 300.00Part of LKR 900.00");
 });
 
 it("shares the same amounts as the screen, with the link", async () => {
@@ -453,9 +478,9 @@ it("shares the same amounts as the screen, with the link", async () => {
   await screen.findByText(/^Copied/);
 
   const message = [
-    `${database.getGroup()?.name ?? ""}: LKR 900`,
-    "Bimal pays Amal LKR 300",
-    "Chathu pays Amal LKR 300",
+    `${database.getGroup()?.name ?? ""}: LKR 900.00`,
+    "Bimal pays Amal LKR 300.00",
+    "Chathu pays Amal LKR 300.00",
     `Details: ${location.origin}/g${location.hash}`,
   ].join("\n");
   expect(copied).toHaveBeenCalledWith(message);

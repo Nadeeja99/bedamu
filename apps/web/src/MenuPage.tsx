@@ -59,7 +59,7 @@ export function MenuPage({
   }
 
   return (
-    <main className="page">
+    <div className="panel">
       <header className="bar">
         <h1>Menu</h1>
         <button className="quiet" onClick={onClose}>
@@ -107,7 +107,7 @@ export function MenuPage({
       <a className="quiet privacy-link" href="/privacy">
         Privacy
       </a>
-    </main>
+    </div>
   );
 }
 

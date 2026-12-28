@@ -24,7 +24,6 @@ function rupees(
     shares: splitEqually({
       expenseId: expenseIdStartingAt(first),
       amount: amount * 100,
-      currency: "LKR",
       memberIds,
     }),
   };
@@ -43,9 +42,9 @@ const nightOut: GroupMoney = {
   payments: [],
   expenseVersion: 5,
 };
-const bimalPays = { from: "Bimal", to: "Amal", amount: 395_600 };
-const diliniPays = { from: "Dilini", to: "Amal", amount: 362_200 };
-const chathuPays = { from: "Chathu", to: "Amal", amount: 194_300 };
+const bimalPays = { from: "Bimal", to: "Amal", amount: 395_591 };
+const diliniPays = { from: "Dilini", to: "Amal", amount: 362_258 };
+const chathuPays = { from: "Chathu", to: "Amal", amount: 194_259 };
 
 const paidAt = (expenseVersion: number, ...lines: PaymentLine[]) =>
   lines.map((line) => ({ ...line, expenseVersion }));
@@ -53,10 +52,10 @@ const paidAt = (expenseVersion: number, ...lines: PaymentLine[]) =>
 describe("the night out", () => {
   it("gives the balances in the technical plan", () => {
     expect(Object.fromEntries(getBalances(nightOut))).toEqual({
-      Amal: 952_100,
-      Bimal: -395_600,
-      Chathu: -194_300,
-      Dilini: -362_200,
+      Amal: 952_108,
+      Bimal: -395_591,
+      Chathu: -194_259,
+      Dilini: -362_258,
     });
   });
 
@@ -244,7 +243,6 @@ describe("whoPaysWhom", () => {
             shares: splitEqually({
               expenseId: expenseIdStartingAt(random.int(0, 999)),
               amount,
-              currency: "LKR",
               memberIds: random.some(memberIds),
             }),
           });

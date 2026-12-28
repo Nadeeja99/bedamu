@@ -1,5 +1,5 @@
 import type { Group, PaymentLine } from "@bedamu/shared";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   deleteExpense,
   restoreExpense,
@@ -150,11 +150,14 @@ export function OpenGroup({
     openForm(target);
   }
 
+  const editing = group.expenses.find((expense) => expense.id === form);
+  const person = group.members.find((member) => member.id === form);
+  let panel: ReactNode = null;
   if (form === "new") {
     const payer = [lastPayer, group.expenses[0]?.paid_by_member_id].find((id) =>
       group.members.some((member) => member.id === id),
     );
-    return (
+    panel = (
       <ExpenseForm
         group={group}
         initial={newDraft(group, payer ?? group.members[0]?.id ?? "")}
@@ -169,14 +172,10 @@ export function OpenGroup({
         onClose={close}
       />
     );
-  }
-
-  if (form === "share") {
-    return <SharePage code={code} group={group} onClose={close} />;
-  }
-
-  if (form === "menu") {
-    return (
+  } else if (form === "share") {
+    panel = <SharePage code={code} group={group} onClose={close} />;
+  } else if (form === "menu") {
+    panel = (
       <MenuPage
         code={code}
         group={group}
@@ -185,16 +184,10 @@ export function OpenGroup({
         onClose={close}
       />
     );
-  }
-
-  const person = group.members.find((member) => member.id === form);
-  if (person) {
-    return <PersonPage group={group} person={person} onClose={close} />;
-  }
-
-  const editing = group.expenses.find((expense) => expense.id === form);
-  if (editing) {
-    return (
+  } else if (person) {
+    panel = <PersonPage group={group} person={person} onClose={close} />;
+  } else if (editing) {
+    panel = (
       <ExpenseForm
         key={`${editing.id} ${String(formNumber)}`}
         group={group}
@@ -209,6 +202,8 @@ export function OpenGroup({
       />
     );
   }
+  // The open form is in the history, so it can point to something that a friend deleted.
+  const isMissing = form !== null && panel === null;
 
   return (
     <GroupView
@@ -222,8 +217,10 @@ export function OpenGroup({
       )}
       noSignal={unsent.noSignal}
       notice={
-        notice ?? (form ? { text: "This is no longer in the group." } : null)
+        notice ??
+        (isMissing ? { text: "This is no longer in the group." } : null)
       }
+      panel={panel}
       onOpen={open}
       onChanged={show}
       onPaid={(line) => void pay(line, group)}
@@ -232,7 +229,7 @@ export function OpenGroup({
       onDiscard={unsent.remove}
       onDismiss={() => {
         setNotice(null);
-        if (form) closeForm();
+        if (isMissing) closeForm();
       }}
     />
   );

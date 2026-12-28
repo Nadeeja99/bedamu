@@ -1,10 +1,5 @@
 import { expect, it } from "vitest";
-import {
-  CURRENCIES,
-  getDecimals,
-  getPayableStep,
-  isCurrency,
-} from "./currency.ts";
+import { CURRENCIES, getDecimals, isCurrency } from "./currency.ts";
 
 it.each([
   ["LKR", 2],
@@ -26,10 +21,4 @@ it("rejects unknown currencies", () => {
   expect(isCurrency("lkr")).toBe(false);
   expect(isCurrency("XXX")).toBe(false);
   expect(() => getDecimals("XXX")).toThrow();
-});
-
-it("uses whole rupees for LKR and the smallest unit for the rest", () => {
-  expect(getPayableStep("LKR")).toBe(100);
-  expect(getPayableStep("USD")).toBe(1);
-  expect(getPayableStep("JPY")).toBe(1);
 });

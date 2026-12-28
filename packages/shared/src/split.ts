@@ -1,16 +1,15 @@
 import { assertAmount } from "./amount.ts";
-import { getPayableStep } from "./currency.ts";
 
 export interface Share {
   memberId: string;
-  /** Can be zero, for example when one rupee is split between three people. */
+  /** Can be zero, for example when one cent is split between three people. */
   amount: number;
 }
 
 interface EqualSplit {
   expenseId: string;
+  /** In minor units, such as cents. Shares are exact to one minor unit. */
   amount: number;
-  currency: string;
   /** The people sharing, in the group's list order. The order decides who gets leftovers. */
   memberIds: readonly string[];
 }
@@ -19,7 +18,6 @@ interface EqualSplit {
 export function splitEqually({
   expenseId,
   amount,
-  currency,
   memberIds,
 }: EqualSplit): Share[] {
   assertAmount(amount);
@@ -27,20 +25,17 @@ export function splitEqually({
   if (count === 0) throw new Error("Nobody shares this expense");
   if (new Set(memberIds).size !== count) throw new Error("Repeated member");
 
-  const payableStep = getPayableStep(currency);
-  const step = amount % payableStep === 0 ? payableStep : 1;
-  const steps = amount / step;
-  const leftover = steps % count;
-  const base = (steps - leftover) / count;
+  const leftover = amount % count;
+  const base = (amount - leftover) / count;
   const first = firstLeftoverIndex(expenseId, count);
 
   return memberIds.map((memberId, index) => {
     const turn = (index - first + count) % count;
-    return { memberId, amount: (base + (turn < leftover ? 1 : 0)) * step };
+    return { memberId, amount: base + (turn < leftover ? 1 : 0) };
   });
 }
 
-/** Varies with the expense, so the same person does not always pay the extra rupee. */
+/** Varies with the expense, so the same person does not always pay the extra cent. */
 function firstLeftoverIndex(expenseId: string, count: number): number {
   const tail = expenseId.slice(-8);
   if (!/^[0-9a-f]{8}$/i.test(tail)) throw new Error("Invalid expense ID");

@@ -23,7 +23,7 @@ export function PersonPage({
   const nameOf = (id: string) => getMemberName(group, id);
 
   return (
-    <main className="page">
+    <div className="panel">
       <header className="bar">
         <h1>{person.name}</h1>
         <button className="quiet" onClick={onClose}>
@@ -79,7 +79,10 @@ export function PersonPage({
       )}
 
       {payments.length > 0 && (
-        <Section title="Marked as paid">
+        <Section
+          title="Marked as paid"
+          label={`Marked as paid, for ${person.name}`}
+        >
           {payments.map((payment) => (
             <Row
               key={payment.id}
@@ -89,21 +92,24 @@ export function PersonPage({
           ))}
         </Section>
       )}
-    </main>
+    </div>
   );
 }
 
 function Section({
   title,
+  label = title,
   total,
   children,
 }: {
   title: string;
+  /** For screen readers, when the page has another section with this title. */
+  label?: string;
   total?: string;
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title}>
+    <section aria-label={label}>
       <div className="heading">
         <h2>{title}</h2>
         {total && <p className="money">{total}</p>}

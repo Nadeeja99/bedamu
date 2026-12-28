@@ -26,7 +26,6 @@ export function expense(
     shares: splitEqually({
       expenseId: id,
       amount,
-      currency: "LKR",
       memberIds,
     }).map((share) => ({ member_id: share.memberId, amount: share.amount })),
   };

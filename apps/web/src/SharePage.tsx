@@ -24,7 +24,7 @@ export function SharePage({
   }
 
   return (
-    <main className="page">
+    <div className="panel">
       <header className="bar">
         <h1>Share</h1>
         <button className="quiet" onClick={onClose}>
@@ -40,6 +40,6 @@ export function SharePage({
         Copy message
       </button>
       <p role="status">{status}</p>
-    </main>
+    </div>
   );
 }

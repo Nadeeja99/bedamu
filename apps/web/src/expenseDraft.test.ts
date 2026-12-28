@@ -26,11 +26,13 @@ describe("an equal split", () => {
 
     expect(expense).toMatchObject({ amount: 90000, currency: "LKR" });
     expect(expense?.shares).toHaveLength(3);
-    expect(hint).toBe("3 people, LKR 300 each");
+    expect(hint).toBe("3 people, LKR 300.00 each");
   });
 
-  it("says about when somebody pays a leftover rupee", () => {
-    expect(read({ amount: "1000" }).hint).toBe("3 people, about LKR 333 each");
+  it("says about when somebody pays a leftover cent", () => {
+    expect(read({ amount: "1000" }).hint).toBe(
+      "3 people, about LKR 333.33 each",
+    );
   });
 
   it("leaves out the people who are not chosen", () => {
@@ -57,9 +59,9 @@ describe("exact amounts", () => {
     read({ amount: "1000", split: "exact", exact: amounts });
 
   it.each([
-    [{}, "LKR 1,000 left to assign"],
-    [{ amal: "700" }, "LKR 300 left to assign"],
-    [{ amal: "700", bimal: "350" }, "LKR 50 too much"],
+    [{}, "LKR 1,000.00 left to assign"],
+    [{ amal: "700" }, "LKR 300.00 left to assign"],
+    [{ amal: "700", bimal: "350" }, "LKR 50.00 too much"],
     [{ amal: "700", bimal: "x" }, "Write Bimal's amount like 1,250.50."],
   ])("cannot be saved with %o", (amounts, hint) => {
     expect(exact(amounts)).toEqual({ expense: null, hint });

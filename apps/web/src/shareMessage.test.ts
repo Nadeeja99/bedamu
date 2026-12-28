@@ -32,7 +32,7 @@ it("says when nobody has to pay", () => {
     shares: [{ member_id: "a", amount: 50000 }],
   };
   expect(getShareMessage({ ...empty, expenses: [expense] }, "LINK")).toBe(
-    "Night out: LKR 500\nAll settled\nDetails: LINK",
+    "Night out: LKR 500.00\nAll settled\nDetails: LINK",
   );
 });
 

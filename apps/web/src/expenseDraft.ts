@@ -13,7 +13,7 @@ import { today } from "./dates.ts";
 
 /** What is typed in the expense form. */
 export interface Draft {
-  /** Created with the form. It decides who pays a leftover rupee, so the preview is exact. */
+  /** Created with the form. It decides who pays a leftover cent, so the preview is exact. */
   id: string;
   version: number | null;
   amount: string;
@@ -121,7 +121,6 @@ function readEqualSplit(draft: Draft, group: Group, amount: number): Split {
   const shares = splitEqually({
     expenseId: draft.id,
     amount,
-    currency,
     memberIds,
   });
   const amounts = shares.map((share) => share.amount);

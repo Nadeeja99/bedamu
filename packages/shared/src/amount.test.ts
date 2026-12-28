@@ -40,14 +40,15 @@ describe("parseAmount", () => {
 
 describe("formatNumber and formatMoney", () => {
   it.each([
-    [395_600, "LKR", "3,956"],
+    [395_600, "LKR", "3,956.00"],
+    [395_591, "LKR", "3,955.91"],
     [125_050, "LKR", "1,250.50"],
     [5, "USD", "0.05"],
-    [0, "LKR", "0"],
+    [0, "LKR", "0.00"],
     [1_000, "JPY", "1,000"],
     [1_234, "KWD", "1.234"],
-    [10_000, "KWD", "10"],
-    [MAX_AMOUNT, "LKR", "10,000,000,000"],
+    [10_000, "KWD", "10.000"],
+    [MAX_AMOUNT, "LKR", "10,000,000,000.00"],
   ])("shows %i in %s as %s", (amount, currency, text) => {
     expect(formatNumber(amount, currency)).toBe(text);
     expect(formatMoney(amount, currency)).toBe(`${currency} ${text}`);
@@ -56,7 +57,7 @@ describe("formatNumber and formatMoney", () => {
 
   it("shows a group's largest possible total", () => {
     expect(formatMoney(2_000 * MAX_AMOUNT, "LKR")).toBe(
-      "LKR 20,000,000,000,000",
+      "LKR 20,000,000,000,000.00",
     );
   });
 

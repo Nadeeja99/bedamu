@@ -59,7 +59,7 @@ export function ExpenseForm({
   }
 
   return (
-    <main className="page">
+    <div className="panel">
       <header className="bar">
         <h1>{isNew ? "Add expense" : "Edit expense"}</h1>
         <button className="quiet" onClick={onClose}>
@@ -90,7 +90,7 @@ export function ExpenseForm({
           />
         </div>
 
-        <div>
+        <div className="half">
           <label htmlFor="title">For (optional)</label>
           <input
             id="title"
@@ -106,7 +106,7 @@ export function ExpenseForm({
           />
         </div>
 
-        <div>
+        <div className="half">
           <label htmlFor="paid-by">Paid by</label>
           <select
             id="paid-by"
@@ -235,6 +235,6 @@ export function ExpenseForm({
           )}
         </div>
       </form>
-    </main>
+    </div>
   );
 }
