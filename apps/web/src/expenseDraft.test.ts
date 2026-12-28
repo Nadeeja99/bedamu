@@ -8,6 +8,7 @@ const group: Group = {
   currency: "LKR",
   version: 1,
   expense_version: 1,
+  friends_can_edit: true,
   members: ["Amal", "Bimal", "Chathu"].map((name) => ({
     id: name.toLowerCase(),
     name,

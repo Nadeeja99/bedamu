@@ -10,6 +10,7 @@ export type Route =
   | { page: "start" }
   | { page: "privacy" }
   | { page: "broken-link" }
+  | { page: "owner-link"; code: string; creatorCode: string }
   | { page: "group"; code: string; form: Form };
 
 /**
@@ -23,8 +24,10 @@ export function useRoute(): Route {
 
   if (path === "/privacy") return { page: "privacy" };
   if (path !== "/g") return { page: "start" };
-  const code = hash.slice(1);
-  if (!isCode(code)) return { page: "broken-link" };
+  const codes = hash.slice(1).split("-");
+  const [code = "", creatorCode] = codes;
+  if (codes.length > 2 || !codes.every(isCode)) return { page: "broken-link" };
+  if (creatorCode) return { page: "owner-link", code, creatorCode };
   return { page: "group", code, form: form || null };
 }
 
@@ -47,6 +50,16 @@ function getSnapshot(): string {
 /** Browsers announce Back and Forward, but not changes made by the page itself. */
 function announce(): void {
   window.dispatchEvent(new Event(OWN_CHANGE));
+}
+
+/** Opens the group for friends. Whether they can change it is up to the owner. */
+export function getGroupLink(code: string): string {
+  return `${location.origin}/g#${code}`;
+}
+
+/** Whoever has this link owns the group. Only for the owner's own use. */
+export function getOwnerLink(code: string, creatorCode: string): string {
+  return `${getGroupLink(code)}-${creatorCode}`;
 }
 
 /** Replaces the current page, so that Back does not return to one that is no longer of use. */

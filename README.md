@@ -1,6 +1,36 @@
 # Bedamu
 
-A simple web app for splitting shared bills: add people, add what was paid, see who pays whom.
+A simple web app for splitting shared bills: add people, add what was paid, see who pays whom. It is made for
+phones first, and nobody needs an account.
+
+Live: https://bedamu.nhplabs.workers.dev
+
+## What it does
+
+- Splits each expense equally between the people who shared it, or by exact amounts
+- Shows who pays whom, everyone's balance, and which payments are marked as paid
+- Shares a group with a link or a WhatsApp message, and saves it as a PDF
+- Keeps new expenses on the phone when there is no signal, and sends them later
+
+## Who can see and edit a group
+
+| Who              | How                                          | Can do                                                   |
+| ---------------- | -------------------------------------------- | -------------------------------------------------------- |
+| Friends          | The group link                               | See everything. Edit only if the owner allows it         |
+| Owner            | The browser that started the group           | Edit, let friends edit, reset the link, delete the group |
+| Owner, elsewhere | The private owner link, copied from the menu | The same as the owner                                    |
+
+"Friends can edit" is off for new groups. The database checks this too, not only the screens. Whoever has the owner link
+controls the group, so never share it.
+
+## How it is built
+
+TypeScript, React and Vite. The data is in Supabase (PostgreSQL), and Cloudflare delivers the web app. There is no
+server of our own.
+
+- Amounts are whole cents, never floating point. Shares always add up exactly to the total, and the database checks it.
+- The tables are private. The browser can only call the database functions in `supabase/migrations`.
+- Link codes and owner codes are stored only as hashes.
 
 ## Run it
 
@@ -11,7 +41,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5173.
+Open http://localhost:5173. It uses the online database, so groups you make there are real. Delete them when you are done.
 
 ## Commands
 
@@ -33,17 +63,20 @@ pnpm exec supabase login
 pnpm exec supabase link
 ```
 
-The database tests in `supabase/tests` run in the GitHub check, on a temporary database. Never run them on the online
-project.
+To change the database, add a new file to `supabase/migrations`. Never edit one that is already online. People may still
+have an older version of the app open, so a change must keep working with it.
+
+The tests in `supabase/tests` run in the GitHub check, on a temporary database. Never run them on the online project. A
+new function that the browser can call needs a permission test in `groups.test.sql`, or the check fails.
 
 ## Releases and backups
 
-- Every merge to `main` puts the web app online at Cloudflare, if all checks pass. The settings are in `wrangler.jsonc`.
+- Work on a branch and open a pull request. Every merge to `main` puts the web app online at Cloudflare, if all checks pass. The settings are in `wrangler.jsonc`.
 - Database changes are not part of that. Run `pnpm db:push` before merging code that needs them.
 - `.github/workflows/backup.yml` saves an encrypted copy of the data every night. `supabase/backup.sh` opens it again.
 
 ## Folders
 
 - `apps/web`: React screens
-- `packages/shared`: money math and currencies
+- `packages/shared`: money math, currencies and who pays whom
 - `supabase`: database tables, rules and their tests

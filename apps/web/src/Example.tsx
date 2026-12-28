@@ -38,6 +38,7 @@ const group: Group = {
   currency: "LKR",
   version: 1,
   expense_version: 1,
+  friends_can_edit: true,
   members: people.map((name) => ({ id: name, name })),
   expenses: [
     example("00000000-0000-4000-8000-000000000001", "Food", 600_000, "Amal"),

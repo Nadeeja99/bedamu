@@ -1,19 +1,22 @@
 import type { Group } from "@bedamu/shared";
 import { useState } from "react";
 import { Printout } from "./Printout.tsx";
+import { getGroupLink } from "./route.ts";
 import { getShareMessage, getWhatsAppLink } from "./shareMessage.ts";
 
 export function SharePage({
   code,
   group,
+  isOwner,
   onClose,
 }: {
   code: string;
   group: Group;
+  isOwner: boolean;
   onClose: () => void;
 }) {
   const [status, setStatus] = useState("");
-  const message = getShareMessage(group, `${location.origin}/g#${code}`);
+  const message = getShareMessage(group, getGroupLink(code));
 
   async function copy() {
     try {
@@ -62,7 +65,13 @@ export function SharePage({
         </button>
       </header>
       <p className="share-message">{message}</p>
-      <p>Anyone with this link can see and change this group.</p>
+      <p>
+        {group.friends_can_edit
+          ? "Anyone with this link can see and change this group."
+          : isOwner
+            ? "Anyone with this link can see this group. Only you can change it. To let friends add expenses, open the menu."
+            : "Anyone with this link can see this group. Only the person who started it can change it."}
+      </p>
       <a className="button" href={getWhatsAppLink(message)}>
         Send with WhatsApp
       </a>

@@ -4,6 +4,7 @@ import {
   deleteGroup,
   getGroup,
   resetLink,
+  setFriendsCanEdit,
   toProblem,
   updateGroup,
 } from "./api.ts";
@@ -11,7 +12,12 @@ import { newCode } from "./codes.ts";
 import { ConfirmButton } from "./ConfirmButton.tsx";
 import { CurrencyField } from "./CurrencyField.tsx";
 import { MyGroups } from "./MyGroups.tsx";
-import { closeForm, goToStart, replaceWithGroup } from "./route.ts";
+import {
+  closeForm,
+  getOwnerLink,
+  goToStart,
+  replaceWithGroup,
+} from "./route.ts";
 import {
   forgetGroup,
   forgetUnsent,
@@ -23,18 +29,19 @@ import {
 export function MenuPage({
   code,
   group,
+  creatorCode,
   hasUnsent,
   onChanged,
   onClose,
 }: {
   code: string;
   group: Group;
+  /** Undefined for friends. */
+  creatorCode: string | undefined;
   hasUnsent: boolean;
   onChanged: (group: Group) => void;
   onClose: () => void;
 }) {
-  const [creatorCode] = useState(() => getSavedGroup(code)?.creatorCode);
-
   async function reset(creator: string) {
     // Remembered first. If the reply gets lost, this browser can still find the group.
     const next = getSavedGroup(code)?.nextCode ?? newCode();
@@ -67,19 +74,29 @@ export function MenuPage({
         </button>
       </header>
 
-      <GroupDetails
-        code={code}
-        group={group}
-        canChangeCurrency={
-          group.expenses.length === 0 &&
-          group.payments.length === 0 &&
-          !hasUnsent
-        }
-        onSaved={(next) => {
-          onChanged(next);
-          onClose();
-        }}
-      />
+      {(creatorCode ?? group.friends_can_edit) && (
+        <GroupDetails
+          code={code}
+          group={group}
+          canChangeCurrency={
+            group.expenses.length === 0 &&
+            group.payments.length === 0 &&
+            !hasUnsent
+          }
+          onSaved={(next) => {
+            onChanged(next);
+            onClose();
+          }}
+        />
+      )}
+      {creatorCode && (
+        <WhoCanEdit
+          code={code}
+          creatorCode={creatorCode}
+          group={group}
+          onChanged={onChanged}
+        />
+      )}
 
       <MyGroups openCode={code} />
       <a className="secondary" href="/">
@@ -89,10 +106,10 @@ export function MenuPage({
       {creatorCode && (
         <section className="creator" aria-labelledby="creator">
           <h2 id="creator">You started this group</h2>
-          <p>Only this browser can do the following.</p>
+          <p>Friends cannot do the following.</p>
           <ConfirmButton
             label="Reset the link"
-            explanation="The old link stops working for everyone, including friends who have it open. People and expenses stay. Send the new link afterwards."
+            explanation="The old link stops working for everyone, including friends who have it open. People and expenses stay. Send the new link afterwards, and copy your owner link again."
             confirmLabel="Yes, reset the link"
             onConfirm={() => reset(creatorCode)}
           />
@@ -108,6 +125,84 @@ export function MenuPage({
         Privacy
       </a>
     </div>
+  );
+}
+
+/** For the owner only. */
+function WhoCanEdit({
+  code,
+  creatorCode,
+  group,
+  onChanged,
+}: {
+  code: string;
+  creatorCode: string;
+  group: Group;
+  onChanged: (group: Group) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [status, setStatus] = useState("");
+  const [showLink, setShowLink] = useState(false);
+  const link = getOwnerLink(code, creatorCode);
+
+  async function change(friendsCanEdit: boolean) {
+    setBusy(true);
+    setMessage("");
+    try {
+      onChanged(await setFriendsCanEdit(code, creatorCode, friendsCanEdit));
+    } catch (error) {
+      setMessage(toProblem(error).message);
+    }
+    setBusy(false);
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setStatus("Copied. Keep it private.");
+    } catch {
+      setShowLink(true);
+      setStatus("Could not copy. Select the link above instead.");
+    }
+  }
+
+  return (
+    <section className="who-can-edit" aria-labelledby="who-can-edit">
+      <h2 id="who-can-edit">Who can edit</h2>
+      <label className="switch">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={group.friends_can_edit}
+          disabled={busy}
+          aria-describedby="friends-can-edit"
+          onChange={(event) => void change(event.target.checked)}
+        />
+        Friends can edit
+      </label>
+      <p id="friends-can-edit">
+        {group.friends_can_edit
+          ? "Anyone with the group link can add and change expenses, people and payments."
+          : "Only you can change this group. Friends with the link can see everything."}
+      </p>
+      <p className="problem" role="alert">
+        {message}
+      </p>
+
+      <h3>Your owner link</h3>
+      <p>
+        Save it somewhere private, such as your own notes. You need it to edit
+        on another phone, or if this browser forgets the group. An iPhone can
+        forget it after a week without a visit. Anyone who has this link can
+        change and delete the group.
+      </p>
+      {showLink && <p className="share-message">{link}</p>}
+      <button className="secondary" onClick={() => void copy()}>
+        Copy my owner link
+      </button>
+      <p role="status">{status}</p>
+    </section>
   );
 }
 

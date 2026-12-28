@@ -5,25 +5,30 @@ import type { ExpenseInput } from "./api.ts";
 export interface SavedGroup {
   code: string;
   name: string;
-  /** Only in the browser that created the group. Needed to reset the link or delete the group. */
+  /** Only in the browsers of the owner. It proves that the group is theirs. */
   creatorCode?: string;
   /** The new link code of a reset that was started. Kept in case the reply gets lost. */
   nextCode?: string;
 }
 
+/** Used when storage is full or turned off. The owner can then still edit until the page closes. */
+const memory = new Map<string, string>();
+
 function read(key: string): unknown {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? "null");
+    return JSON.parse(memory.get(key) ?? localStorage.getItem(key) ?? "null");
   } catch {
     return null;
   }
 }
 
 function write(key: string, value: unknown): void {
+  const text = JSON.stringify(value);
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(key, text);
+    memory.delete(key);
   } catch {
-    // Storage can be full or turned off. The app still works from the link.
+    memory.set(key, text);
   }
 }
 
@@ -44,6 +49,17 @@ export function rememberGroup(group: SavedGroup): void {
 
 export function getSavedGroup(code: string): SavedGroup | undefined {
   return getSavedGroups().find((group) => group.code === code);
+}
+
+/** From an owner link. A code that is already here stays, so a wrong link cannot replace it. */
+export function rememberOwner(code: string, creatorCode: string): void {
+  const saved = getSavedGroup(code);
+  rememberGroup({
+    code,
+    // The real name follows when the group has loaded.
+    name: saved?.name ?? "My group",
+    creatorCode: saved?.creatorCode ?? creatorCode,
+  });
 }
 
 export function forgetGroup(code: string): void {
@@ -93,6 +109,7 @@ export function removeUnsent(groupId: string, expenseId: string): void {
 }
 
 export function forgetUnsent(groupId: string): void {
+  memory.delete(unsentKey(groupId));
   try {
     localStorage.removeItem(unsentKey(groupId));
   } catch {
@@ -102,6 +119,7 @@ export function forgetUnsent(groupId: string): void {
 
 /** Removes everything this app stored in this browser. */
 export function forgetEverything(): void {
+  memory.clear();
   try {
     localStorage.clear();
   } catch {

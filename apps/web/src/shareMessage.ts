@@ -9,7 +9,10 @@ import {
 /** The message friends get. It says the same as the screen. */
 export function getShareMessage(group: Group, link: string): string {
   if (group.expenses.length === 0) {
-    return `${group.name}\nAdd what you paid: ${link}`;
+    const invitation = group.friends_can_edit
+      ? "Add what you paid"
+      : "See who pays whom";
+    return `${group.name}\n${invitation}: ${link}`;
   }
   const lines = getPaymentLines(group).map(
     ({ from, to, amount }) =>

@@ -634,14 +634,141 @@ it("deletes the group only after asking, and forgets it", async () => {
   expect(localStorage.getItem("groups")).toBe("[]");
 });
 
-it("offers reset and delete only to the browser that started the group", async () => {
-  await openMenu();
+/** Opens the same address on a phone that has not seen the group before. */
+const openAsFriend = () => {
+  cleanup();
   localStorage.clear();
-  reload();
-  await screen.findByRole("heading", { name: "Menu" });
+  render(<App />);
+};
 
-  expect(screen.queryByRole("button", { name: "Reset the link" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Delete the group" })).toBeNull();
+const VIEW_ONLY = "Only the person who started this group can change it.";
+
+it("lets a friend see everything, but change nothing", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Paid: Bimal to Amal");
+  await screen.findByRole("region", { name: "Marked as paid" });
+  openAsFriend();
+  await screen.findByText(VIEW_ONLY);
+
+  expect(answer().textContent).toContain("Chathu pays AmalLKR 300.00");
+  expect(screen.getByText("Shared by everyone (3)")).toBeDefined();
+  const names = screen
+    .getAllByRole("button")
+    .map((one) => one.getAttribute("aria-label") ?? one.textContent);
+  expect(names).toEqual(["Menu", "Share", "AAmal", "BBimal", "CChathu"]);
+
+  tap("Menu");
+  await screen.findByRole("heading", { name: "Menu" });
+  for (const role of ["textbox", "switch"]) {
+    expect(screen.queryByRole(role)).toBeNull();
+  }
+  expect(screen.queryByRole("button", { name: /link|Delete/ })).toBeNull();
+});
+
+it("lets friends edit when the owner allows it, until the owner stops it", async () => {
+  await openMenu();
+  const friendsCanEdit = () =>
+    screen.getByRole<HTMLInputElement>("switch", { name: "Friends can edit" });
+  expect(friendsCanEdit().checked).toBe(false);
+  fireEvent.click(friendsCanEdit());
+  await waitFor(() => {
+    expect(friendsCanEdit().checked).toBe(true);
+  });
+
+  tap("Back");
+  await screen.findByRole("button", { name: "Share" });
+  openAsFriend();
+  fireEvent.click(await screen.findByRole("button", { name: /Add expense/ }));
+  await addExpense("900", "Food");
+  expect(database.getGroup()?.expenses).toHaveLength(1);
+  expect(saves()[0]?.body.creator_code).toBeUndefined();
+
+  tap(/^Food/);
+  database.change((group) => ({ ...group, friends_can_edit: false }));
+  tap("Save");
+  await screen.findByText(VIEW_ONLY);
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  await waitFor(() => {
+    expect(screen.queryByLabelText(/^Amount/)).toBeNull();
+  });
+  tap("Close this message");
+  await waitFor(() => {
+    expect(screen.getAllByText(VIEW_ONLY)).toHaveLength(1);
+  });
+});
+
+it("keeps a friend's waiting expense when the owner stopped editing", async () => {
+  await startGroup();
+  database.change((group) => ({ ...group, friends_can_edit: true }));
+  openAsFriend();
+  await screen.findByRole("heading", { name: "Add expense" });
+  await addWithoutSignal("900");
+  database.change((group) => ({ ...group, friends_can_edit: false }));
+  goOnline();
+
+  await screen.findByText(`Not saved. ${VIEW_ONLY}`);
+  tap("Remove expense");
+  expect(screen.queryByText(/^Not saved/)).toBeNull();
+  expect(database.getGroup()?.expenses).toEqual([]);
+});
+
+it("lets the owner edit on another phone with the owner link", async () => {
+  await openMenu();
+  const friendLink = location.href;
+  const copied = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  tap("Copy my owner link");
+  await screen.findByText(/^Copied. Keep it private/);
+  const ownerLink = copied.mock.lastCall?.[0] ?? "";
+  expect(ownerLink).toMatch(/\/g#[a-z2-7]{26}-[a-z2-7]{26}$/);
+
+  history.replaceState(null, "", ownerLink);
+  openAsFriend();
+  await screen.findByRole("button", { name: /Add expense/ });
+  // Copying the address bar must not give the group away.
+  expect(location.href).toBe(friendLink);
+  tap("Menu");
+  await screen.findByRole("button", { name: "Reset the link" });
+
+  // A wrong owner link does not take the group from its owner.
+  cleanup();
+  history.replaceState(null, "", `${friendLink}-${"a".repeat(26)}`);
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: /Add expense/ }));
+  await addExpense("900", "Food");
+});
+
+it("explains an owner link that is incomplete", () => {
+  const code = "a".repeat(26);
+  for (const end of ["-", "-abc", `-${code}-`, `-${code}-${code}`]) {
+    history.replaceState(null, "", `/g#${code}${end}`);
+    render(<App />);
+    expect(screen.getByText("This link is not complete")).toBeDefined();
+    cleanup();
+  }
+  expect(localStorage.length).toBe(0);
+});
+
+it("lets the owner edit when the browser cannot store anything", async () => {
+  const blocked = vi
+    .spyOn(Storage.prototype, "setItem")
+    .mockImplementation(() => {
+      throw new Error("Storage is turned off");
+    });
+  await startGroup();
+  await addExpense("900", "Food");
+  expect(database.getGroup()?.friends_can_edit).toBe(false);
+  expect(database.getGroup()?.expenses).toHaveLength(1);
+
+  blocked.mockRestore();
+  history.replaceState(null, "", "/privacy");
+  reload();
+  tap("Delete my data");
+  tap("Yes, delete my data");
+  await screen.findByRole("heading", { name: "Split any bill" });
+  expect(screen.queryByRole("region", { name: "My groups" })).toBeNull();
 });
 
 it("lists the groups that were opened before", async () => {

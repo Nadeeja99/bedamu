@@ -16,6 +16,7 @@ import { MenuPage } from "./MenuPage.tsx";
 import { PersonPage } from "./PersonPage.tsx";
 import { closeForm, openForm } from "./route.ts";
 import { SharePage } from "./SharePage.tsx";
+import { getSavedGroup } from "./storage.ts";
 import { useUnsent } from "./useUnsent.ts";
 
 interface OpenGroupProps {
@@ -38,6 +39,9 @@ export function OpenGroup({
   refresh,
 }: OpenGroupProps) {
   const unsent = useUnsent({ code, groupId: group.id, show, refresh });
+  const [creatorCode] = useState(() => getSavedGroup(code)?.creatorCode);
+  const isOwner = creatorCode !== undefined;
+  const canEdit = isOwner || group.friends_can_edit;
   const [lastPayer, setLastPayer] = useState<string>();
   const [notice, setNotice] = useState<Notice | null>(null);
   const [formNotice, setFormNotice] = useState("");
@@ -153,7 +157,7 @@ export function OpenGroup({
   const editing = group.expenses.find((expense) => expense.id === form);
   const person = group.members.find((member) => member.id === form);
   let panel: ReactNode = null;
-  if (form === "new") {
+  if (form === "new" && canEdit) {
     const payer = [lastPayer, group.expenses[0]?.paid_by_member_id].find((id) =>
       group.members.some((member) => member.id === id),
     );
@@ -173,12 +177,15 @@ export function OpenGroup({
       />
     );
   } else if (form === "share") {
-    panel = <SharePage code={code} group={group} onClose={close} />;
+    panel = (
+      <SharePage code={code} group={group} isOwner={isOwner} onClose={close} />
+    );
   } else if (form === "menu") {
     panel = (
       <MenuPage
         code={code}
         group={group}
+        creatorCode={creatorCode}
         hasUnsent={unsent.items.length > 0}
         onChanged={show}
         onClose={close}
@@ -186,7 +193,7 @@ export function OpenGroup({
     );
   } else if (person) {
     panel = <PersonPage group={group} person={person} onClose={close} />;
-  } else if (editing) {
+  } else if (editing && canEdit) {
     panel = (
       <ExpenseForm
         key={`${editing.id} ${String(formNumber)}`}
@@ -202,13 +209,16 @@ export function OpenGroup({
       />
     );
   }
-  // The open form is in the history, so it can point to something that a friend deleted.
+  // The open form is in the history, so it can point to something that a friend deleted, or that only
+  // the owner can still change.
   const isMissing = form !== null && panel === null;
+  const isRefused = form === "new" || editing !== undefined;
 
   return (
     <GroupView
       code={code}
       group={group}
+      canEdit={canEdit}
       offline={offline}
       busy={busy}
       // If only the reply was lost, the expense is already in the group.
@@ -218,7 +228,13 @@ export function OpenGroup({
       noSignal={unsent.noSignal}
       notice={
         notice ??
-        (isMissing ? { text: "This is no longer in the group." } : null)
+        (isMissing
+          ? {
+              text: isRefused
+                ? "Only the person who started this group can change it."
+                : "This is no longer in the group.",
+            }
+          : null)
       }
       panel={panel}
       onOpen={open}

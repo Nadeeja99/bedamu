@@ -38,6 +38,7 @@ export const nightOut: Group = {
   currency: "LKR",
   version: 6,
   expense_version: 5,
+  friends_can_edit: false,
   members: everyone.map((name) => ({ id: name, name })),
   expenses: [
     expense("Cigarettes", 1_000, "Chathu", ["Amal", "Bimal", "Chathu"], 2),

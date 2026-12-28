@@ -192,5 +192,6 @@ function buildRequest(
     code: newCode(),
     creator_code: newCode(),
     members: names.map((person) => ({ id: crypto.randomUUID(), name: person })),
+    friends_can_edit: false,
   };
 }
