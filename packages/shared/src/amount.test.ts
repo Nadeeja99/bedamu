@@ -54,6 +54,12 @@ describe("formatNumber and formatMoney", () => {
     expect(parseAmount(text, currency)).toBe(amount);
   });
 
+  it("shows a group's largest possible total", () => {
+    expect(formatMoney(2_000 * MAX_AMOUNT, "LKR")).toBe(
+      "LKR 20,000,000,000,000",
+    );
+  });
+
   it("never shows a negative or partial amount", () => {
     expect(() => formatNumber(-1, "LKR")).toThrow();
     expect(() => formatNumber(1.5, "LKR")).toThrow();

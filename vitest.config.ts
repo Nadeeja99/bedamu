@@ -5,8 +5,8 @@ export default defineConfig({
     projects: [
       {
         test: {
-          name: "node",
-          include: ["{apps/api,packages/shared}/src/**/*.test.ts"],
+          name: "shared",
+          include: ["packages/shared/src/**/*.test.ts"],
         },
       },
       {
