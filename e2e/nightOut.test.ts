@@ -139,6 +139,20 @@ test("a night out: five items, seen on a second phone, paid and settled", async 
     timeout: 20_000,
   });
 
+  await friend.getByRole("button", { name: "Menu" }).click();
+  await friend
+    .getByRole("button", { name: "New group with the same people" })
+    .click();
+  await expect(friend.getByLabel(/^Amount/)).toBeVisible();
+  expect(friend.url()).not.toContain(new URL(link).hash);
+  await friend.getByRole("button", { name: "Cancel" }).click();
+  await expect(friend.getByText(/^Add an expense to see/)).toBeVisible();
+  for (const name of ["Amal", "Bimal", "Chathu", "Dilini"]) {
+    await expect(friend.getByRole("button", { name })).toBeVisible();
+  }
+  await friend.goBack();
+  await expect(friend.getByText(/^All settled/)).toBeVisible();
+
   const invite = { name: "Split your own bill" };
   await expect(owner.getByRole("link", invite)).toHaveCount(0);
   await friend.getByRole("link", invite).click();
@@ -161,6 +175,8 @@ test("a night out: five items, seen on a second phone, paid and settled", async 
   });
   expect(counts.sort()).toEqual([
     ...ITEMS.map(() => "expense_added: seconds,another"),
+    // The night out on both phones, and the friend's new group.
+    "group_opened: owner",
     "group_opened: owner",
     "group_opened: owner",
     "group_settled: ",

@@ -1,5 +1,5 @@
 import type { Group } from "@bedamu/shared";
-import { useState, type SubmitEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import {
   deleteGroup,
   getGroup,
@@ -7,10 +7,12 @@ import {
   setFriendsCanEdit,
   toProblem,
   updateGroup,
+  type NewGroup,
 } from "./api.ts";
 import { newCode } from "./codes.ts";
 import { ConfirmButton } from "./ConfirmButton.tsx";
 import { CurrencyField } from "./CurrencyField.tsx";
+import { longDate } from "./dates.ts";
 import { MyGroups } from "./MyGroups.tsx";
 import {
   closeForm,
@@ -18,6 +20,7 @@ import {
   goToStart,
   replaceWithGroup,
 } from "./route.ts";
+import { newGroup, startGroup } from "./startGroup.ts";
 import {
   forgetGroup,
   forgetUnsent,
@@ -99,6 +102,7 @@ export function MenuPage({
       )}
 
       <MyGroups openCode={code} />
+      <SamePeople group={group} />
       <a className="secondary" href="/">
         Start a new group
       </a>
@@ -130,6 +134,52 @@ export function MenuPage({
         </a>
       </nav>
     </div>
+  );
+}
+
+/** For the next night out with the same friends. Whoever taps this owns the new group. */
+function SamePeople({ group }: { group: Group }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const lastRequest = useRef<NewGroup>(null);
+
+  async function start() {
+    lastRequest.current ??= newGroup(
+      group.members.map((member) => member.name),
+      longDate(),
+      group.currency,
+    );
+    const request = lastRequest.current;
+    setBusy(true);
+    setMessage("");
+    try {
+      await startGroup(request);
+      // Takes the place of the menu, so Back returns to the group that was open.
+      replaceWithGroup(request.code, "new");
+    } catch (error) {
+      setMessage(toProblem(error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="same-people" aria-labelledby="same-people">
+      <h2 id="same-people">Same people again?</h2>
+      <p>
+        This copies the names and the currency, but no expenses. The new group
+        has its own link.
+      </p>
+      <button
+        className="secondary"
+        disabled={busy}
+        onClick={() => void start()}
+      >
+        {busy ? "Starting..." : "New group with the same people"}
+      </button>
+      <p className="problem" role="alert">
+        {message}
+      </p>
+    </section>
   );
 }
 

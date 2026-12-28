@@ -578,6 +578,53 @@ async function openMenu() {
   await screen.findByRole("heading", { name: "Menu" });
 }
 
+const newGroups = () =>
+  database.calls.filter(({ name }) => name === "create_group");
+
+it("starts a new group with the same people, and nothing else", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  const oldLink = location.hash;
+  const oldMembers = database.getGroup()?.members ?? [];
+  // A friend can do this too, and then owns the new group.
+  openAsFriend();
+  await screen.findByText(VIEW_ONLY);
+  tap("Menu");
+  tap("New group with the same people");
+  await screen.findByRole("heading", { name: "Add expense" });
+
+  const group = database.getGroup();
+  const members = group?.members ?? [];
+  expect(members.map(({ name }) => name)).toEqual(["Amal", "Bimal", "Chathu"]);
+  for (const { id } of oldMembers) {
+    expect(members.map((member) => member.id)).not.toContain(id);
+  }
+  expect(group).toMatchObject({
+    currency: "LKR",
+    friends_can_edit: false,
+    expenses: [],
+    payments: [],
+  });
+  expect(location.hash).toMatch(/^#[a-z2-7]{26}$/);
+  expect(location.hash).not.toBe(oldLink);
+
+  await addExpense("300", "Taxi");
+  expect(database.getGroup()?.expenses).toHaveLength(1);
+});
+
+it("does not make a second group with the same people when the reply was lost", async () => {
+  await openMenu();
+  database.loseNextReply = true;
+  tap("New group with the same people");
+  await screen.findByText(/No connection/);
+  tap("New group with the same people");
+  await screen.findByRole("heading", { name: "Add expense" });
+
+  const [, first, second] = newGroups();
+  expect(first).toBeDefined();
+  expect(second?.body).toEqual(first?.body);
+});
+
 it("renames the group, also when a friend changed something else", async () => {
   await openMenu();
   database.change((group) => ({
