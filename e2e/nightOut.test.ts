@@ -139,6 +139,11 @@ test("a night out: five items, seen on a second phone, paid and settled", async 
     timeout: 20_000,
   });
 
+  const invite = { name: "Split your own bill" };
+  await expect(owner.getByRole("link", invite)).toHaveCount(0);
+  await friend.getByRole("link", invite).click();
+  await expect(friend.getByLabel(/^Who was there/)).toBeVisible();
+
   const code = new URL(link).hash.slice(1);
   expect(code).toMatch(/^[a-z2-7]{26}$/);
   // The part after "#" stays in the browser.

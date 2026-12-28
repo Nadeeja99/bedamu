@@ -665,6 +665,10 @@ button:disabled {
   display: none;
 }
 
+.split-own {
+  justify-self: center;
+}
+
 .paid li {
   display: flex;
   align-items: center;

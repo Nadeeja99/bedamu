@@ -232,6 +232,7 @@ export function OpenGroup({
     <GroupView
       code={code}
       group={group}
+      isOwner={isOwner}
       canEdit={canEdit}
       offline={offline}
       busy={busy}
