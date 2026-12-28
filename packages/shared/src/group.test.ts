@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { getPaymentLines, type Group } from "./group.ts";
+import { getPaymentLines, getPersonBalances, type Group } from "./group.ts";
 import { everyone, expense, nightOut } from "./nightOut.ts";
 import { expenseIdStartingAt } from "./testing.ts";
 
@@ -93,4 +93,28 @@ it("does not change other payments when one is made", () => {
       })),
     }),
   ).toEqual(lines.filter((line) => !paid.includes(line)));
+});
+
+it("shows what everyone paid, their share, and what is still open", () => {
+  const rows = (group: Group) =>
+    getPersonBalances(group).map(({ member, paid, share, pays, getsBack }) => [
+      member.name,
+      paid,
+      share,
+      pays,
+      getsBack,
+    ]);
+
+  expect(rows(nightOut)).toEqual([
+    ["Amal", 1_347_700, 395_592, 0, 952_108],
+    ["Bimal", 0, 395_591, 395_591, 0],
+    ["Chathu", 100_000, 294_259, 194_259, 0],
+    ["Dilini", 0, 362_258, 362_258, 0],
+  ]);
+
+  const afterBimal = { ...nightOut, payments: allPaid.slice(0, 1) };
+  expect(rows(afterBimal).slice(0, 2)).toEqual([
+    ["Amal", 1_347_700, 395_592, 0, 556_517],
+    ["Bimal", 0, 395_591, 0, 0],
+  ]);
 });

@@ -1,6 +1,7 @@
 import type { Group, Member } from "@bedamu/shared";
 import { useState, type SubmitEvent } from "react";
 import { addMember, toProblem } from "./api.ts";
+import { Avatar } from "./Avatar.tsx";
 
 /** The people in the group. Tap one to see their items, or add one more. */
 export function People({
@@ -40,14 +41,15 @@ export function People({
   return (
     <>
       <ul className="people" aria-label="People">
-        {members.map((member) => (
+        {members.map((member, index) => (
           <li key={member.id}>
             <button
-              className="chip"
+              className="chip person"
               onClick={() => {
                 onOpen(member.id);
               }}
             >
+              <Avatar name={member.name} index={index} />
               {member.name}
             </button>
           </li>

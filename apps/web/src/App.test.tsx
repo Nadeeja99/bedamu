@@ -104,7 +104,7 @@ it("shows who pays whom after an amount and Save", async () => {
 
   expect(answer().textContent).toContain("Bimal pays AmalLKR 300.00");
   expect(answer().textContent).toContain("Chathu pays AmalLKR 300.00");
-  expect(screen.getByText("Amal paid, shared by all")).toBeDefined();
+  expect(screen.getByText("Shared by everyone (3)")).toBeDefined();
 });
 
 it("keeps the payer and is ready for the next amount after Save + add another", async () => {
@@ -175,7 +175,7 @@ it("sends an expense once when the signal returns", async () => {
   await addWithoutSignal("900");
   goOnline();
 
-  await screen.findByText("Amal paid, shared by all");
+  await screen.findByText("Shared by everyone (3)");
   expect(screen.queryByText(/^Waiting to send/)).toBeNull();
   goOnline();
   expect(saves()).toHaveLength(1);
@@ -188,10 +188,10 @@ it("sends an expense after the page was closed and opened again", async () => {
   database.offline = false;
   render(<App />);
 
-  await screen.findByText("Amal paid, shared by all");
+  await screen.findByText("Shared by everyone (3)");
   expect(database.getGroup()?.expenses).toHaveLength(1);
   reload();
-  await screen.findByText("Amal paid, shared by all");
+  await screen.findByText("Shared by everyone (3)");
   expect(saves()).toHaveLength(1);
 });
 
@@ -223,7 +223,7 @@ it("saves one expense for a double tap, and stays in the group", async () => {
   fireEvent.click(save);
   fireEvent.click(save);
 
-  await screen.findByText("Amal paid, shared by all");
+  await screen.findByText("Shared by everyone (3)");
   expect(saves()).toHaveLength(1);
   expect(location.pathname).toBe("/g");
 });
@@ -236,7 +236,7 @@ it("does not add an expense twice when only the reply was lost", async () => {
   await screen.findByText(/^Waiting to send/);
   goOnline();
 
-  await screen.findByText("Amal paid, shared by all");
+  await screen.findByText("Shared by everyone (3)");
   expect(database.getGroup()?.expenses).toHaveLength(1);
 });
 
@@ -346,7 +346,7 @@ it("adds a person later, who does not join earlier expenses", async () => {
     ).toBeDefined();
   });
   expect(answer().textContent).not.toContain("Dilini");
-  expect(screen.getByText("Amal paid, shared by 3")).toBeDefined();
+  expect(screen.getByText("Shared by Amal, Bimal, Chathu")).toBeDefined();
 });
 
 it("explains a link that is incomplete or does not open a group", async () => {
@@ -433,6 +433,26 @@ it("does not mark a payment as paid when its amount changed", async () => {
   await screen.findByText(/The list is up to date again/);
   expect(database.getGroup()?.payments).toEqual([]);
   expect(answer().textContent).toContain("Bimal pays AmalLKR 600.00");
+});
+
+it("shows the total, everyone's balance, and who shared an expense", async () => {
+  await startGroup();
+  expect(screen.queryByRole("region", { name: "Balances" })).toBeNull();
+  type(/^Amount/, "1000");
+  tap(/Chathu/);
+  type(/^For/, "Taxi");
+  tap("Save");
+
+  await screen.findByText("Shared by Amal, Bimal");
+  const region = (name: string) => screen.getByRole("region", { name });
+  expect(region("Summary").textContent).toContain("LKR 1,000.00");
+  expect(region("Summary").textContent).toContain("1 expense · 3 people");
+  const rows = within(region("Balances")).getAllByRole("listitem");
+  expect(rows.map((row) => row.textContent)).toEqual([
+    "AAmalPaid LKR 1,000.00Share LKR 500.00Gets back LKR 500.00",
+    "BBimalPaid LKR 0.00Share LKR 500.00Pays LKR 500.00",
+    "CChathuPaid LKR 0.00Share LKR 0.00Settled ",
+  ]);
 });
 
 it("shows an example that adds up, and does not save it", () => {

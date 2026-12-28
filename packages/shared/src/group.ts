@@ -1,4 +1,9 @@
-import { whoPaysWhom, type PaymentLine } from "./settle.ts";
+import {
+  getBalances,
+  whoPaysWhom,
+  type GroupMoney,
+  type PaymentLine,
+} from "./settle.ts";
 
 /** A group as the database sends it. Amounts are whole minor units in the currency beside them. */
 export interface Group {
@@ -54,7 +59,11 @@ export function getTotal(group: Group): number {
 
 /** The payments that are still open in a group. Empty when it is settled. */
 export function getPaymentLines(group: Group): PaymentLine[] {
-  return whoPaysWhom({
+  return whoPaysWhom(toGroupMoney(group));
+}
+
+function toGroupMoney(group: Group): GroupMoney {
+  return {
     memberIds: group.members.map((member) => member.id),
     expenses: group.expenses.map((expense) => ({
       amount: expense.amount,
@@ -71,5 +80,40 @@ export function getPaymentLines(group: Group): PaymentLine[] {
       expenseVersion: payment.expense_version,
     })),
     expenseVersion: group.expense_version,
+  };
+}
+
+/** Where one person stands. They either pay or get back, never both. */
+export interface PersonBalance {
+  member: Member;
+  /** What they paid for the group, and their share of all expenses. */
+  paid: number;
+  share: number;
+  /** What is still open, after the payments that are marked as paid. */
+  pays: number;
+  getsBack: number;
+}
+
+/** Everyone in the group, in list order. */
+export function getPersonBalances(group: Group): PersonBalance[] {
+  const money = toGroupMoney(group);
+  const open = getBalances(money);
+  return group.members.map((member) => {
+    let paid = 0;
+    let share = 0;
+    for (const expense of money.expenses) {
+      if (expense.paidBy === member.id) paid += expense.amount;
+      for (const one of expense.shares) {
+        if (one.memberId === member.id) share += one.amount;
+      }
+    }
+    const balance = open.get(member.id) ?? 0;
+    return {
+      member,
+      paid,
+      share,
+      pays: Math.max(-balance, 0),
+      getsBack: Math.max(balance, 0),
+    };
   });
 }

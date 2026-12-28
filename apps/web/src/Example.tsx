@@ -60,7 +60,7 @@ export function Example() {
               {formatMoney(expense.amount, expense.currency)}
             </span>
             <span className="detail">
-              {nameOf(expense.paid_by_member_id)} paid, shared by all
+              {nameOf(expense.paid_by_member_id)} paid, shared by everyone
             </span>
           </li>
         ))}

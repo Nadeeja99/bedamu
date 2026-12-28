@@ -84,6 +84,11 @@ h2 {
   box-shadow: 0 1px 3px rgb(36 26 32 / 12%);
 }
 
+.card h2,
+.answer h2 {
+  font-size: 1.1875rem;
+}
+
 /* Controls */
 
 button,
@@ -139,6 +144,7 @@ button,
 
 .button {
   display: flex;
+  gap: 0.5rem;
   align-items: center;
   justify-content: center;
   width: 100%;
@@ -183,8 +189,13 @@ button:disabled {
 }
 
 .bar h1 {
-  flex: 1;
+  flex: 1 1 5rem;
   min-width: 0;
+}
+
+/* Zoomed in, "Share" goes below a long name. */
+.group-header .bar {
+  flex-wrap: wrap;
 }
 
 .menu-button {
@@ -242,6 +253,10 @@ button:disabled {
   overflow-wrap: anywhere;
   text-align: left;
   background: var(--tint);
+}
+
+.chip.person {
+  padding-left: 0.375rem;
 }
 
 .chip.add {
@@ -326,6 +341,213 @@ button:disabled {
   padding: 0.25rem 0;
 }
 
+/* People and balances */
+
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.color-0 {
+  background: #6a1736;
+}
+
+.color-1 {
+  background: #17615d;
+}
+
+.color-2 {
+  background: #8a4b00;
+}
+
+.color-3 {
+  background: #27508f;
+}
+
+.color-4 {
+  background: #2f6b3a;
+}
+
+.color-5 {
+  background: #5c3a8c;
+}
+
+.detail {
+  font-size: 0.875rem;
+  color: var(--soft-ink);
+}
+
+.summary {
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
+}
+
+.summary .detail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.summary .total {
+  font-size: 1.375rem;
+  line-height: 1.3;
+  text-align: left;
+}
+
+/*
+ * The results are in one column on the right, so they are easy to compare. What was paid and the
+ * share are below, or beside the result when the card is wide enough.
+ */
+.balances {
+  container-type: inline-size;
+}
+
+.balances li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 1rem 0;
+  overflow-wrap: anywhere;
+}
+
+.balances li + li {
+  border-top: 1px solid var(--line);
+}
+
+.balances li:last-child {
+  padding-bottom: 0.25rem;
+}
+
+.balances .avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.balances .name {
+  font-size: 1.0625rem;
+}
+
+.balances dl {
+  display: grid;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--soft-ink);
+}
+
+.balances dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (min-width: 22rem) {
+  .balances li {
+    gap: 0.25rem 0.75rem;
+  }
+
+  .balances .avatar,
+  .balances .result-of-person {
+    grid-row: 1 / 3;
+    align-self: start;
+  }
+
+  .balances .result-of-person {
+    grid-column: 3;
+  }
+
+  .balances dl {
+    grid-column: 2;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem;
+  }
+
+  .balances dl div {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+  }
+}
+
+/* Wide enough for real columns. */
+@container (min-width: 32rem) {
+  .balances li {
+    grid-template-columns: auto minmax(0, 1fr) 15rem 8.5rem;
+    gap: 0.75rem;
+  }
+
+  .balances .avatar,
+  .balances .result-of-person {
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .balances .result-of-person {
+    grid-column: 4;
+  }
+
+  .balances dl {
+    grid-row: 1;
+    grid-column: 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .balances dl div {
+    display: block;
+  }
+}
+
+.result-of-person {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.result-of-person .label {
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: var(--tint);
+}
+
+.result-of-person .money {
+  font-size: 1.125rem;
+}
+
+.pays {
+  color: var(--maroon);
+}
+
+.gets-back {
+  color: #1e6b45;
+}
+
+.gets-back .label {
+  background: #e3f1e9;
+}
+
+.settled {
+  color: var(--soft-ink);
+}
+
+.settled .label {
+  background: #ececee;
+}
+
 /* Group. On a phone it is one column, and an open panel takes the whole screen. */
 
 .group {
@@ -393,7 +615,7 @@ button:disabled {
 }
 
 .answer h2 {
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.375rem;
   color: var(--marigold);
 }
 
@@ -489,8 +711,33 @@ button:disabled {
 
 .expense .detail {
   grid-column: 1 / -1;
-  font-size: 0.875rem;
-  color: var(--soft-ink);
+  overflow-wrap: anywhere;
+}
+
+/* An expense that opens has a pencil at the end. */
+button.expense {
+  grid-template-columns: 1fr auto auto;
+}
+
+button.expense .detail {
+  grid-column: 1 / 3;
+}
+
+.edit {
+  grid-row: 1 / 4;
+  grid-column: 3;
+  align-self: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: var(--maroon);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button.expense:hover .title {
+  text-decoration: underline;
 }
 
 .unsent .quiet:first-child {
@@ -779,9 +1026,9 @@ a.quiet {
 
   .group {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    grid-template-rows: auto auto auto 1fr;
-    gap: 1rem 1.5rem;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    gap: 0 1.5rem;
     align-items: start;
     padding-top: 1.5rem;
     padding-bottom: 2rem;
@@ -818,6 +1065,11 @@ a.quiet {
   .group-name,
   .offline {
     grid-column: 1 / -1;
+    margin-bottom: 1rem;
+  }
+
+  .offline {
+    grid-row: 2;
   }
 
   .group-header {
@@ -859,30 +1111,75 @@ a.quiet {
   }
 
   .result {
-    position: sticky;
-    top: 1rem;
-    grid-row: 3 / 5;
+    grid-row: 4 / 6;
     grid-column: 2;
   }
 
-  .add-expense {
-    top: 0;
-    bottom: auto;
-    z-index: 1;
-    grid-row: 3;
-    grid-column: 1;
-    order: 0;
-    margin: -1rem 0;
-    padding: 1rem 0;
+  .result.stays {
+    position: sticky;
+    top: 1rem;
   }
 
-  .add-expense + .card {
+  .balances-card {
+    grid-row: 5;
+    grid-column: 1;
+    margin-top: 1rem;
+  }
+
+  /* The message is above both columns. The button is in the corner of the expenses card. */
+  .add-expense {
+    display: contents;
+  }
+
+  .add-expense .notice {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    margin-bottom: 1rem;
+  }
+
+  .add-expense .button {
+    position: sticky;
+    top: 1rem;
+    z-index: 2;
     grid-row: 4;
     grid-column: 1;
+    align-self: start;
+    justify-self: end;
+    width: auto;
+    min-height: 2.75rem;
+    margin: 1rem 1.5rem 0 0;
+    padding: 0 1.25rem;
+  }
+
+  .expense-list {
+    grid-row: 4;
+    grid-column: 1;
+    padding-top: 0;
+  }
+
+  /* Stays in view with the button, and the list scrolls away below it. */
+  .expense-list h2 {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0 -1.5rem;
+    padding: 1rem 11rem 0.5rem 1.5rem;
+    border-radius: var(--card-radius) var(--card-radius) 0 0;
+    line-height: 2.75rem;
+    background: var(--white);
+  }
+
+  .summary {
+    padding-top: 1.125rem;
+    padding-bottom: 1.125rem;
+  }
+
+  .summary .total {
+    font-size: 1.75rem;
   }
 
   .panel {
-    grid-row: 3 / 5;
+    grid-row: 4;
     grid-column: 1;
     border-radius: var(--card-radius);
     box-shadow: 0 1px 3px rgb(36 26 32 / 12%);

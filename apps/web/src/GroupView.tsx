@@ -2,13 +2,13 @@ import {
   formatMoney,
   getMemberName,
   getPaymentLines,
-  getTotal,
   type Expense,
   type Group,
   type PaymentLine,
 } from "@bedamu/shared";
 import type { ReactNode } from "react";
-import { shortDate, today } from "./dates.ts";
+import { shortDate } from "./dates.ts";
+import { Balances, Summary } from "./Overview.tsx";
 import { People } from "./People.tsx";
 import type { Unsent } from "./useUnsent.ts";
 
@@ -59,9 +59,9 @@ export function GroupView({
   onDiscard,
   onDismiss,
 }: GroupViewProps) {
-  const { currency, expenses, members, payments } = group;
+  const { expenses, members, payments } = group;
   const nameOf = (id: string) => getMemberName(group, id);
-  const total = getTotal(group);
+  const hasExpenses = expenses.length > 0;
 
   return (
     <main className={panel ? "group has-panel" : "group"}>
@@ -103,8 +103,10 @@ export function GroupView({
         </p>
       )}
 
-      <div className="result">
+      {/* With more people this can be taller than the screen, so it must scroll with the page. */}
+      <div className={members.length > 6 ? "result" : "result stays"}>
         {panel && notice && <NoticeBox notice={notice} onDismiss={onDismiss} />}
+        {hasExpenses && <Summary group={group} />}
         <section className="answer" aria-labelledby="answer-title">
           <h2 id="answer-title">Who pays whom</h2>
           <PaymentList
@@ -160,14 +162,14 @@ export function GroupView({
                 onOpen("new");
               }}
             >
-              Add expense
+              <span aria-hidden="true">+</span> Add expense
             </button>
           </div>
-          <section className="card" aria-labelledby="expenses-title">
-            <div className="heading">
-              <h2 id="expenses-title">Expenses</h2>
-              {total > 0 && <p>{formatMoney(total, currency)}</p>}
-            </div>
+          <section
+            className="card expense-list"
+            aria-labelledby="expenses-title"
+          >
+            <h2 id="expenses-title">Expenses</h2>
 
             <ul className="expenses">
               {unsent.toReversed().map(({ expense, refusal }) => (
@@ -223,13 +225,19 @@ export function GroupView({
                       {formatMoney(expense.amount, expense.currency)}
                     </span>
                     <span className="detail">
-                      {describe(expense, members.length, nameOf)}
+                      {nameOf(expense.paid_by_member_id)} paid ·{" "}
+                      {shortDate(expense.spent_on)}
                     </span>
+                    <span className="detail">
+                      {describeShares(expense, members.length, nameOf)}
+                    </span>
+                    <EditIcon />
                   </button>
                 </li>
               ))}
             </ul>
           </section>
+          {hasExpenses && <Balances group={group} />}
         </>
       )}
     </main>
@@ -305,20 +313,27 @@ function PaymentList({
   );
 }
 
-/** Such as "Amal paid, shared by 3". */
-function describe(
+/** Such as "Shared by Amal, Bimal, Dilini". Long lists are cut, and opening the expense shows all. */
+function describeShares(
   expense: Expense,
   memberCount: number,
   nameOf: (id: string) => string,
 ): string {
-  const [first, ...rest] = expense.shares;
-  const shared =
-    expense.shares.length === memberCount
-      ? "shared by all"
-      : first && rest.length === 0
-        ? `for ${nameOf(first.member_id)}`
-        : `shared by ${String(expense.shares.length)}`;
-  const day =
-    expense.spent_on === today() ? "" : `, ${shortDate(expense.spent_on)}`;
-  return `${nameOf(expense.paid_by_member_id)} paid, ${shared}${day}`;
+  const names = expense.shares.map((share) => nameOf(share.member_id));
+  if (names.length === 1) return `Only for ${names.join()}`;
+  if (names.length === memberCount) {
+    return `Shared by everyone (${String(memberCount)})`;
+  }
+  const shown = names.length > 5 ? names.slice(0, 4) : names;
+  const more = names.length - shown.length;
+  return `Shared by ${shown.join(", ")}${more > 0 ? ` and ${String(more)} more` : ""}`;
+}
+
+/** Shows that the row opens. The whole row is the button. */
+function EditIcon() {
+  return (
+    <svg className="edit" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 20h4L19 9l-4-4L4 16v4M13 7l4 4" />
+    </svg>
+  );
 }
