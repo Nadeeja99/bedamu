@@ -1191,3 +1191,210 @@ a.quiet {
     border-radius: 0 0 var(--card-radius) var(--card-radius);
   }
 }
+
+/* Paper and PDF */
+
+.printout {
+  display: none;
+}
+
+@media print {
+  /*
+   * Without a margin there is no room for the page address, which browsers like to print there. It
+   * contains the link code. The white space around the text comes from the padding below.
+   */
+  @page {
+    margin: 0;
+  }
+
+  :root:has(.printout) {
+    background: none;
+  }
+
+  .group:has(.printout),
+  .panel:has(.printout) {
+    display: block;
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .group:has(.printout) > :not(.panel),
+  .panel:has(.printout) > :not(.printout) {
+    display: none;
+  }
+
+  /*
+   * Colors are always printed, but everything stays readable without them. So there is no white text,
+   * except the letters in the circles, where the name is beside them.
+   */
+  .printout {
+    display: block;
+    padding: 12mm 15mm;
+    font-size: 10pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .printout .soft {
+    font-size: 9pt;
+    color: var(--soft-ink);
+  }
+
+  .letterhead {
+    display: flex;
+    gap: 3mm;
+    align-items: center;
+    padding-bottom: 4mm;
+    border-bottom: 0.8mm solid var(--maroon);
+  }
+
+  .letterhead img {
+    width: 10mm;
+    height: 10mm;
+  }
+
+  .app-name {
+    flex: 1;
+    font-family: ui-rounded, system-ui, sans-serif;
+    font-size: 16pt;
+    font-weight: 800;
+    color: var(--maroon);
+  }
+
+  .printout h1 {
+    margin: 7mm 0 4mm;
+    font-size: 24pt;
+  }
+
+  .printout h2 {
+    margin: 7mm 0 1mm;
+    font-size: 13pt;
+    color: var(--maroon);
+    break-after: avoid;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 3mm;
+    margin: 0;
+  }
+
+  .facts div {
+    padding: 3mm 4mm;
+    border-radius: 3mm;
+    background: var(--tint);
+  }
+
+  .facts dt {
+    font-size: 9pt;
+    color: var(--soft-ink);
+  }
+
+  .facts dd {
+    margin: 0;
+    font-family: ui-rounded, system-ui, sans-serif;
+    font-size: 15pt;
+    font-weight: 700;
+  }
+
+  .payments-box {
+    margin-top: 6mm;
+    padding: 4mm 5mm 2mm;
+    border: 0.5mm solid var(--maroon);
+    border-radius: 3mm;
+  }
+
+  .payments-box h2 {
+    margin-top: 0;
+  }
+
+  .payments-box p {
+    padding-bottom: 2mm;
+  }
+
+  .printout table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .printout tr,
+  .printout footer {
+    break-inside: avoid;
+  }
+
+  .printout th,
+  .printout td {
+    padding: 1.6mm 3mm 1.6mm 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+
+  .payments-box tr:last-child td {
+    border: 0;
+  }
+
+  .payments-box td {
+    font-size: 11pt;
+  }
+
+  .printout th {
+    font-size: 9pt;
+    color: var(--soft-ink);
+  }
+
+  .printout .for {
+    width: 25%;
+  }
+
+  .printout .paid-by {
+    width: 17%;
+  }
+
+  .printout .money {
+    padding-right: 0;
+    padding-left: 3mm;
+    font-weight: 400;
+    text-align: right;
+  }
+
+  .printout th.money {
+    font-weight: 700;
+  }
+
+  .printout td.money,
+  .printout .date {
+    white-space: nowrap;
+  }
+
+  .with-avatar {
+    display: flex;
+    gap: 2mm;
+    align-items: center;
+  }
+
+  .printout .avatar {
+    width: 6mm;
+    height: 6mm;
+    font-size: 8.5pt;
+  }
+
+  .printout footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8mm;
+    padding-top: 3mm;
+    border-top: 0.3mm solid var(--maroon);
+  }
+
+  .printout footer b {
+    color: var(--maroon);
+  }
+}

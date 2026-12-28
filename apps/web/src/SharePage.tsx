@@ -1,5 +1,6 @@
 import type { Group } from "@bedamu/shared";
 import { useState } from "react";
+import { Printout } from "./Printout.tsx";
 import { getShareMessage, getWhatsAppLink } from "./shareMessage.ts";
 
 export function SharePage({
@@ -23,6 +24,35 @@ export function SharePage({
     }
   }
 
+  function savePdf() {
+    // Browsers without printing, such as the one inside some chat apps, do nothing at all.
+    let opened = false;
+    const onOpen = () => {
+      opened = true;
+    };
+    window.addEventListener("beforeprint", onOpen, { once: true });
+
+    // Browsers suggest the title as the name of the file.
+    const title = document.title;
+    document.title = group.name;
+    window.addEventListener(
+      "afterprint",
+      () => {
+        document.title = title;
+      },
+      { once: true },
+    );
+
+    setStatus("");
+    window.print();
+    setTimeout(() => {
+      window.removeEventListener("beforeprint", onOpen);
+      if (opened) return;
+      document.title = title;
+      setStatus("Could not open it here. Open this page in Chrome or Safari.");
+    }, 1000);
+  }
+
   return (
     <div className="panel">
       <header className="bar">
@@ -39,6 +69,14 @@ export function SharePage({
       <button className="secondary" onClick={() => void copy()}>
         Copy message
       </button>
+      {group.expenses.length > 0 && (
+        <>
+          <button className="secondary" onClick={savePdf}>
+            Save as PDF
+          </button>
+          <Printout group={group} />
+        </>
+      )}
       <p role="status">{status}</p>
     </div>
   );

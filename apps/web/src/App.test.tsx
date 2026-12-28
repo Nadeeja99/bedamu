@@ -455,6 +455,35 @@ it("shows the total, everyone's balance, and who shared an expense", async () =>
   ]);
 });
 
+it("prints the group without its link, and says when printing is not possible", async () => {
+  const print = vi.fn(() => {
+    expect(document.title).toBe(database.getGroup()?.name);
+    window.dispatchEvent(new Event("beforeprint"));
+    window.dispatchEvent(new Event("afterprint"));
+  });
+  vi.stubGlobal("print", print);
+  document.title = "Bedamu";
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Share");
+  tap("Save as PDF");
+
+  expect(print).toHaveBeenCalledOnce();
+  expect(document.title).toBe("Bedamu");
+  const paper = document.querySelector(".printout")?.textContent ?? "";
+  expect(paper).toContain("Bimal pays AmalLKR 300.00");
+  expect(paper).toContain("FoodAmalEveryoneLKR 900.00");
+  expect(paper).toContain("Made with Bedamu");
+  expect(paper).not.toContain(location.hash.slice(1));
+
+  print.mockImplementation(() => undefined);
+  tap("Save as PDF");
+  await screen.findByText(/Open this page in Chrome or Safari/, undefined, {
+    timeout: 2000,
+  });
+  expect(document.title).toBe("Bedamu");
+});
+
 it("shows an example that adds up, and does not save it", () => {
   render(<App />);
   const example = screen.getByRole("region", { name: /^Example/ });
