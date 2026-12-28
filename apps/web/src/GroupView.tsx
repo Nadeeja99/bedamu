@@ -75,20 +75,24 @@ export function GroupView({
       ) : (
         <header className="group-header">
           <div className="bar">
-            <button
-              className="menu-button"
-              aria-label="Menu"
-              onClick={() => {
-                onOpen("menu");
-              }}
-            >
-              <span aria-hidden="true">☰</span>
-            </button>
             <a className="home" href="/" aria-label="Home">
-              <HomeIcon />
-              <span>Home</span>
+              <img src="/icon.svg" alt="" />
+              <span aria-hidden="true">Home</span>
             </a>
-            <h1>{group.name}</h1>
+            {/* The button covers the name too, so a tap anywhere here opens the menu. */}
+            <div className="group-title">
+              <h1>{group.name}</h1>
+              <button
+                aria-label="Menu"
+                onClick={() => {
+                  onOpen("menu");
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m6 9.5 6 6 6-6" />
+                </svg>
+              </button>
+            </div>
             <button
               className="secondary"
               onClick={() => {
@@ -384,14 +388,6 @@ function describeShares(group: Group, expense: Expense, cut: boolean): string {
   const shown = cut && names.length > 5 ? names.slice(0, 4) : names;
   const more = names.length - shown.length;
   return `Shared by ${shown.join(", ")}${more > 0 ? ` and ${String(more)} more` : ""}`;
-}
-
-function HomeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 11.5 12 4l9 7.5M6 9.5V20h12V9.5" />
-    </svg>
-  );
 }
 
 /** Shows that the row opens. The whole row is the button. */

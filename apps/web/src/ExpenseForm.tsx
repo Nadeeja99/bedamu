@@ -1,7 +1,7 @@
-import { getDecimals, type Group } from "@bedamu/shared";
+import { formatMoney, getDecimals, type Group } from "@bedamu/shared";
 import { useRef, useState, type SubmitEvent } from "react";
 import type { ExpenseInput } from "./api.ts";
-import { newDraft, readDraft, type Draft } from "./expenseDraft.ts";
+import { nextDraft, readDraft, readTotal, type Draft } from "./expenseDraft.ts";
 
 interface ExpenseFormProps {
   group: Group;
@@ -33,6 +33,7 @@ export function ExpenseForm({
   const { version } = draft;
   const isNew = version === null;
   const { expense, hint } = readDraft(draft, group);
+  const hasExtra = draft.extra !== null;
   const keypad = getDecimals(group.currency) === 0 ? "numeric" : "decimal";
   const everyoneShares = group.members.every((member) =>
     draft.sharedBy.includes(member.id),
@@ -46,7 +47,7 @@ export function ExpenseForm({
     if (!expense || busy) return;
     onSave(expense, another, (performance.now() - openedAt) / 1000);
     if (another) {
-      setDraft(newDraft(group, draft.paidBy));
+      setDraft(nextDraft(group, draft));
       setOpenedAt(performance.now());
       // Phones open the number pad only while they handle a tap, so this cannot wait for the save.
       amountField.current?.focus();
@@ -74,7 +75,10 @@ export function ExpenseForm({
 
       <form className="expense-form" onSubmit={onSubmit}>
         <div className="amount">
-          <label htmlFor="amount">Amount in {group.currency}</label>
+          <label htmlFor="amount">
+            Amount in {group.currency}
+            {hasExtra && ", without the extra"}
+          </label>
           <input
             id="amount"
             ref={amountField}
@@ -88,6 +92,23 @@ export function ExpenseForm({
             maxLength={20}
             autoFocus
           />
+          {hasExtra ? (
+            <ExtraFields
+              draft={draft}
+              currency={group.currency}
+              onChange={change}
+            />
+          ) : (
+            <button
+              type="button"
+              className="quiet add-extra"
+              onClick={() => {
+                change({ extra: "" });
+              }}
+            >
+              + Add service charge or tax
+            </button>
+          )}
         </div>
 
         <div className="half">
@@ -182,7 +203,10 @@ export function ExpenseForm({
           </div>
         ) : (
           <fieldset className="exact">
-            <legend>Each person's amount in {group.currency}</legend>
+            <legend>
+              Each person's amount in {group.currency}
+              {hasExtra && ", without the extra"}
+            </legend>
             {group.members.map(({ id, name }) => (
               <div key={id} className="row">
                 <label htmlFor={`exact-${id}`}>{name}</label>
@@ -235,6 +259,68 @@ export function ExpenseForm({
           )}
         </div>
       </form>
+    </div>
+  );
+}
+
+/** Most expenses do not need this, so it is only here after a tap. */
+function ExtraFields({
+  draft,
+  currency,
+  onChange,
+}: {
+  draft: Draft;
+  currency: string;
+  onChange: (changes: Partial<Draft>) => void;
+}) {
+  const total = readTotal(draft, currency);
+  return (
+    <div className="extra">
+      <label htmlFor="extra">Service charge or tax</label>
+      <div className="row">
+        <input
+          id="extra"
+          value={draft.extra ?? ""}
+          onChange={(event) => {
+            onChange({ extra: event.target.value });
+          }}
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0"
+          maxLength={20}
+          autoFocus
+        />
+        <div className="split" role="radiogroup" aria-label="Percent or money">
+          {(["percent", "money"] as const).map((extraIn) => (
+            <label key={extraIn}>
+              <input
+                type="radio"
+                name="extra-in"
+                checked={draft.extraIn === extraIn}
+                onChange={() => {
+                  onChange({ extraIn });
+                }}
+              />
+              {extraIn === "percent" ? "%" : currency}
+            </label>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="quiet"
+          aria-label="Remove service charge or tax"
+          onClick={() => {
+            onChange({ extra: null });
+          }}
+        >
+          Remove
+        </button>
+      </div>
+      {total !== null && (
+        <p>
+          Total with extra: <b>{formatMoney(total, currency)}</b>
+        </p>
+      )}
     </div>
   );
 }

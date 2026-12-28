@@ -1,6 +1,13 @@
 import { parseAmount, type Group } from "@bedamu/shared";
 import { describe, expect, it } from "vitest";
-import { draftOf, newDraft, readDraft, type Draft } from "./expenseDraft.ts";
+import {
+  draftOf,
+  newDraft,
+  nextDraft,
+  readDraft,
+  readTotal,
+  type Draft,
+} from "./expenseDraft.ts";
 
 const group: Group = {
   id: "group",
@@ -75,6 +82,65 @@ describe("exact amounts", () => {
       { member_id: "amal", amount: 70000 },
       { member_id: "chathu", amount: 30000 },
     ]);
+  });
+});
+
+describe("service charge or tax", () => {
+  it("adds a percentage before splitting equally", () => {
+    const { expense, hint } = read({ amount: "5000", extra: "10" });
+
+    expect(expense?.amount).toBe(550_000);
+    expect(hint).toBe("3 people, about LKR 1,833.33 each");
+  });
+
+  it("adds an amount in proportion to what each person ordered", () => {
+    const { expense } = read({
+      amount: "5000",
+      extra: "500",
+      extraIn: "money",
+      split: "exact",
+      exact: { amal: "3000", bimal: "1500", chathu: "500" },
+    });
+
+    expect(expense).toMatchObject({ amount: 550_000, split_type: "exact" });
+    expect(expense?.shares).toEqual([
+      { member_id: "amal", amount: 330_000 },
+      { member_id: "bimal", amount: 165_000 },
+      { member_id: "chathu", amount: 55_000 },
+    ]);
+  });
+
+  it.each([null, "", "0"])("changes nothing when it is %o", (extra) => {
+    const draft = { ...newDraft(group, "amal"), amount: "900" };
+    expect(readDraft({ ...draft, extra }, group)).toEqual(
+      readDraft(draft, group),
+    );
+    expect(readTotal({ ...draft, extra }, "LKR")).toBeNull();
+  });
+
+  it.each([
+    [{ extra: "abc" }, "Write the service charge or tax like 10 or 12.5."],
+    [{ extra: "550" }, "Write the service charge or tax like 10 or 12.5."],
+    [
+      { extra: "x", extraIn: "money" as const },
+      "Write the service charge or tax like 1,250.50.",
+    ],
+    [{ amount: "9999999999", extra: "10" }, "The amount is too large."],
+  ])("cannot be saved with %o", (changes, hint) => {
+    expect(read({ amount: "900", ...changes })).toEqual({
+      expense: null,
+      hint,
+    });
+  });
+
+  it("keeps a percentage for the next item, but not an amount", () => {
+    const last = { ...newDraft(group, "bimal"), amount: "900", extra: "10" };
+    expect(nextDraft(group, last)).toMatchObject({
+      amount: "",
+      extra: "10",
+      paidBy: "bimal",
+    });
+    expect(nextDraft(group, { ...last, extraIn: "money" }).extra).toBeNull();
   });
 });
 

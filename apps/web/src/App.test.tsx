@@ -170,6 +170,30 @@ async function addWithoutSignal(amount: string) {
   await screen.findByText(/^Waiting to send/);
 }
 
+it("adds a service charge only when asked, and keeps it for the next item", async () => {
+  const label = "Service charge or tax";
+  await startGroup();
+  expect(screen.queryByLabelText(label)).toBeNull();
+  type(/^Amount/, "5000");
+  tap(/Add service charge or tax/);
+  type(label, "10");
+  expect(screen.getByText("LKR 5,500.00")).toBeDefined();
+  tap("Save + add another");
+
+  expect((field(label) as HTMLInputElement).value).toBe("10");
+  expect(document.activeElement).toBe(field(/^Amount/));
+  tap("Remove service charge or tax");
+  expect(screen.queryByLabelText(label)).toBeNull();
+  await addExpense("900", "Taxi");
+  expect(database.getGroup()?.expenses.map(({ amount }) => amount)).toEqual([
+    90_000, 550_000,
+  ]);
+
+  tap(/Add expense/);
+  await screen.findByRole("heading", { name: "Add expense" });
+  expect(screen.queryByLabelText(label)).toBeNull();
+});
+
 it("sends an expense once when the signal returns", async () => {
   await startGroup();
   await addWithoutSignal("900");

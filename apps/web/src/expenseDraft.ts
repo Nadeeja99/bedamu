@@ -1,8 +1,12 @@
 import {
+  addInProportion,
   formatMoney,
   formatNumber,
+  isAmount,
   leftToAssign,
   parseAmount,
+  parsePercent,
+  percentOf,
   splitEqually,
   type Expense,
   type Group,
@@ -17,6 +21,9 @@ export interface Draft {
   id: string;
   version: number | null;
   amount: string;
+  /** Service charge or tax on top of the amount. Null while nobody asked for it. */
+  extra: string | null;
+  extraIn: "percent" | "money";
   title: string;
   spentOn: string;
   paidBy: string;
@@ -27,11 +34,19 @@ export interface Draft {
   exact: Readonly<Record<string, string>>;
 }
 
+/** The draft for "Save + add another". Items on one bill usually have the same payer and percentage. */
+export function nextDraft(group: Group, last: Draft): Draft {
+  const next = newDraft(group, last.paidBy);
+  return last.extraIn === "percent" ? { ...next, extra: last.extra } : next;
+}
+
 export function newDraft(group: Group, paidBy: string): Draft {
   return {
     id: crypto.randomUUID(),
     version: null,
     amount: "",
+    extra: null,
+    extraIn: "percent",
     title: "",
     spentOn: today(),
     paidBy,
@@ -45,7 +60,10 @@ export function draftOf(expense: Expense): Draft {
   return {
     id: expense.id,
     version: expense.version,
+    // Only the total is saved, so an earlier service charge is already part of it.
     amount: formatNumber(expense.amount, expense.currency),
+    extra: null,
+    extraIn: "percent",
     title: expense.title,
     spentOn: expense.spent_on,
     paidBy: expense.paid_by_member_id,
@@ -78,11 +96,20 @@ export function readDraft(draft: Draft, group: Group): DraftResult {
     return missing(`Write the amount like ${exampleAmount(currency)}.`);
   }
   if (amount === 0) return missing("The amount must be more than zero.");
+  const extra = readExtra(draft, amount, currency);
+  if (extra === null) {
+    return missing(
+      draft.extraIn === "percent"
+        ? "Write the service charge or tax like 10 or 12.5."
+        : `Write the service charge or tax like ${exampleAmount(currency)}.`,
+    );
+  }
+  if (!isAmount(amount + extra)) return missing("The amount is too large.");
 
   const split =
     draft.split === "equal"
-      ? readEqualSplit(draft, group, amount)
-      : readExactSplit(draft, group, amount);
+      ? readEqualSplit(draft, group, amount + extra)
+      : readExactSplit(draft, group, amount, extra);
   if (!split.shares) return missing(split.hint);
 
   return {
@@ -91,7 +118,7 @@ export function readDraft(draft: Draft, group: Group): DraftResult {
       id: draft.id,
       title: draft.title.trim(),
       spent_on: draft.spentOn,
-      amount,
+      amount: amount + extra,
       currency,
       paid_by_member_id: draft.paidBy,
       split_type: draft.split,
@@ -102,6 +129,26 @@ export function readDraft(draft: Draft, group: Group): DraftResult {
       version: draft.version,
     },
   };
+}
+
+/** The amount with the service charge or tax. Null if there is none, or something is missing. */
+export function readTotal(draft: Draft, currency: string): number | null {
+  const amount = parseAmount(draft.amount, currency);
+  if (!amount) return null;
+  const extra = readExtra(draft, amount, currency);
+  return extra && isAmount(amount + extra) ? amount + extra : null;
+}
+
+/** Zero when it is empty, null when it cannot be read. */
+function readExtra(
+  { extra, extraIn }: Draft,
+  amount: number,
+  currency: string,
+): number | null {
+  if (!extra?.trim()) return 0;
+  if (extraIn === "money") return parseAmount(extra, currency);
+  const percent = parsePercent(extra);
+  return percent === null ? null : percentOf(amount, percent);
 }
 
 interface Split {
@@ -134,7 +181,13 @@ function readEqualSplit(draft: Draft, group: Group, amount: number): Split {
   };
 }
 
-function readExactSplit(draft: Draft, group: Group, amount: number): Split {
+/** People type what they ordered. The extra is added in proportion. */
+function readExactSplit(
+  draft: Draft,
+  group: Group,
+  amount: number,
+  extra: number,
+): Split {
   const { currency } = group;
   const shares: Share[] = [];
   for (const member of group.members) {
@@ -159,7 +212,11 @@ function readExactSplit(draft: Draft, group: Group, amount: number): Split {
   if (left < 0) {
     return { shares: null, hint: `${formatMoney(-left, currency)} too much` };
   }
-  return { shares, hint: "Everything is assigned." };
+  if (extra === 0) return { shares, hint: "Everything is assigned." };
+  return {
+    shares: addInProportion(extra, shares),
+    hint: "Everything is assigned. People who ordered more pay more of the extra.",
+  };
 }
 
 /** 1,250.50, 1,250 or 1,250.500, depending on the currency. */

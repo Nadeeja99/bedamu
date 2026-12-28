@@ -53,3 +53,60 @@ export function leftToAssign(amount: number, shares: readonly Share[]): number {
     return left - share.amount;
   }, amount);
 }
+
+/**
+ * Adds a service charge or tax to what each person ordered. Who ordered more pays more of it.
+ * Leftover cents go to the largest remainders first, and then in list order.
+ */
+export function addInProportion(
+  extra: number,
+  ordered: readonly Share[],
+): Share[] {
+  assertAmount(extra);
+  for (const share of ordered) assertAmount(share.amount);
+  const total = ordered.reduce((sum, share) => sum + BigInt(share.amount), 0n);
+  if (total === 0n) throw new Error("Nobody ordered anything");
+
+  // Whole numbers of any size, because two large amounts are multiplied.
+  const parts = ordered.map((share, index) => {
+    const product = BigInt(extra) * BigInt(share.amount);
+    return {
+      index,
+      whole: Number(product / total),
+      remainder: product % total,
+    };
+  });
+  const leftover = extra - parts.reduce((sum, part) => sum + part.whole, 0);
+  const getOneMore = new Set(
+    parts
+      .toSorted((a, b) =>
+        a.remainder === b.remainder
+          ? a.index - b.index
+          : a.remainder > b.remainder
+            ? -1
+            : 1,
+      )
+      .slice(0, leftover)
+      .map((part) => part.index),
+  );
+  return ordered.map(({ memberId, amount }, index) => ({
+    memberId,
+    amount:
+      amount + (parts[index]?.whole ?? 0) + (getOneMore.has(index) ? 1 : 0),
+  }));
+}
+
+/** Turns a typed percentage, up to 100, into hundredths: 12.5 is 1250. Null if it is not valid. */
+export function parsePercent(text: string): number | null {
+  const match = /^(\d{1,3})(?:\.(\d{0,2}))?$/.exec(text.trim());
+  if (!match) return null;
+  const [, whole = "", fraction = ""] = match;
+  const hundredths = Number(whole + fraction.padEnd(2, "0"));
+  return hundredths <= 10_000 ? hundredths : null;
+}
+
+/** A percentage of an amount, to the nearest minor unit. The percentage is in hundredths. */
+export function percentOf(amount: number, hundredths: number): number {
+  assertAmount(amount);
+  return Number((BigInt(amount) * BigInt(hundredths) + 5_000n) / 10_000n);
+}
