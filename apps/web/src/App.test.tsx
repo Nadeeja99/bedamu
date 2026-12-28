@@ -819,6 +819,13 @@ it("links to the privacy notice from the first screen", () => {
   ).toBe("/privacy");
 });
 
+it("says whom to write to about your data", () => {
+  history.replaceState(null, "", "/privacy");
+  render(<App />);
+  const link = screen.getByRole("link", { name: /@/ });
+  expect(link.getAttribute("href")).toBe(`mailto:${link.textContent}`);
+});
+
 /** Starts a group, then opens the privacy notice. */
 async function openPrivacy() {
   await startGroup();
