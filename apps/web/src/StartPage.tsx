@@ -1,13 +1,12 @@
 import { APP_NAME, type Group } from "@bedamu/shared";
 import { useRef, useState, type SubmitEvent } from "react";
-import { createGroup, toProblem, type NewGroup } from "./api.ts";
-import { newCode } from "./codes.ts";
+import { toProblem, type NewGroup } from "./api.ts";
 import { CurrencyField } from "./CurrencyField.tsx";
 import { guessCurrency } from "./currencyGuess.ts";
 import { longDate } from "./dates.ts";
 import { Example } from "./Example.tsx";
 import { MyGroups } from "./MyGroups.tsx";
-import { rememberGroup } from "./storage.ts";
+import { newGroup, startGroup } from "./startGroup.ts";
 
 export function StartPage({
   onCreated,
@@ -58,13 +57,7 @@ export function StartPage({
     lastRequest.current = request;
     setBusy(true);
     try {
-      const group = await createGroup(request);
-      rememberGroup({
-        code: request.code,
-        name: group.name,
-        creatorCode: request.creator_code,
-      });
-      onCreated(request.code, group);
+      onCreated(request.code, await startGroup(request));
     } catch (error) {
       setMessage(toProblem(error).message);
       setBusy(false);
@@ -190,13 +183,5 @@ function buildRequest(
   ) {
     return last;
   }
-  return {
-    id: crypto.randomUUID(),
-    name,
-    currency,
-    code: newCode(),
-    creator_code: newCode(),
-    members: names.map((person) => ({ id: crypto.randomUUID(), name: person })),
-    friends_can_edit: false,
-  };
+  return newGroup(names, name, currency);
 }

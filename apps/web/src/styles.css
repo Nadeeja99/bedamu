@@ -816,6 +816,7 @@ a.secondary {
 }
 
 .creator,
+.same-people,
 .who-can-edit,
 .confirm {
   display: grid;
