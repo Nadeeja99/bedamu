@@ -115,6 +115,20 @@ test("a night out: five items, seen on a second phone, paid and settled", async 
     expect(Math.abs(cents - expected), name).toBeLessThanOrEqual(2);
   }
 
+  // Someone added by mistake, with a wrong name.
+  await owner.getByRole("button", { name: "Add a person" }).click();
+  await owner.getByLabel("Name", { exact: true }).fill("Nimla");
+  await owner.getByRole("button", { name: "Add", exact: true }).click();
+  await owner.getByRole("button", { name: "Nimla" }).click();
+  await owner.getByLabel("Name", { exact: true }).fill("Nimal");
+  await owner.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(owner.getByRole("heading", { name: "Nimal" })).toBeVisible();
+  await owner.getByRole("button", { name: "Remove Nimal" }).click();
+  await owner.getByRole("button", { name: "Yes, remove Nimal" }).click();
+  await expect(owner.getByText("Nimal removed.")).toBeVisible();
+  await expect(owner.getByRole("button", { name: "Nimal" })).toHaveCount(0);
+  expect(await readAnswer(owner)).toEqual(payments);
+
   await owner.getByRole("button", { name: "Share", exact: true }).click();
   const message = await owner
     .getByText(/^Night out: LKR 14,477.00/)

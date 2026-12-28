@@ -206,7 +206,27 @@ export function OpenGroup({
       />
     );
   } else if (person) {
-    panel = <PersonPage group={group} person={person} onClose={close} />;
+    panel = (
+      <PersonPage
+        key={person.id}
+        code={code}
+        group={group}
+        person={person}
+        canEdit={canEdit}
+        isWaiting={unsent.items.some(
+          ({ expense }) =>
+            expense.paid_by_member_id === person.id ||
+            expense.shares.some(({ member_id }) => member_id === person.id),
+        )}
+        onRenamed={show}
+        onRemoved={(next) => {
+          show(next);
+          setNotice({ text: `${person.name} removed.` });
+          closeForm();
+        }}
+        onClose={close}
+      />
+    );
   } else if (editing && canEdit) {
     panel = (
       <ExpenseForm

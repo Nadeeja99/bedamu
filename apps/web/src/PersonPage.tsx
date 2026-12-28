@@ -6,15 +6,27 @@ import {
   type Member,
 } from "@bedamu/shared";
 import type { ReactNode } from "react";
+import { EditPerson } from "./EditPerson.tsx";
 
 /** Why one person pays or gets back this much. */
 export function PersonPage({
+  code,
   group,
   person,
+  canEdit,
+  isWaiting,
+  onRenamed,
+  onRemoved,
   onClose,
 }: {
+  code: string;
   group: Group;
   person: Member;
+  canEdit: boolean;
+  /** They are in an expense that is not in the group yet. */
+  isWaiting: boolean;
+  onRenamed: (group: Group) => void;
+  onRemoved: (group: Group) => void;
   onClose: () => void;
 }) {
   const summary = getPersonSummary(group, person.id);
@@ -91,6 +103,22 @@ export function PersonPage({
             />
           ))}
         </Section>
+      )}
+
+      {canEdit && (
+        <EditPerson
+          code={code}
+          group={group}
+          person={person}
+          isUsed={
+            isWaiting ||
+            items.length > 0 ||
+            paidFor.length > 0 ||
+            payments.length > 0
+          }
+          onRenamed={onRenamed}
+          onRemoved={onRemoved}
+        />
       )}
     </div>
   );
