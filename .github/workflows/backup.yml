@@ -1,0 +1,34 @@
+# Supabase's free plan has no backups. This saves an encrypted copy every night, for 30 days.
+# GitHub sends an email when it fails.
+name: Backup
+
+on:
+  schedule:
+    # 3:47 at night in Sri Lanka, after the clean-up job
+    - cron: "17 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Save an encrypted copy
+        run: ./supabase/backup.sh save backup.sql.gz.enc
+        env:
+          PGPASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+      - uses: actions/upload-artifact@v7
+        with:
+          # The commit tells which version of the tables this copy belongs to.
+          name: backup-${{ github.run_id }}-${{ github.sha }}
+          path: backup.sql.gz.enc
+          retention-days: 30
+          if-no-files-found: error

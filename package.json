@@ -16,8 +16,7 @@
     "check:test": "vitest run",
     "format": "prettier --write .",
     "test": "vitest",
-    "db:push": "supabase db push --remote",
-    "db:test": "supabase test db --remote"
+    "db:push": "supabase db push --remote"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

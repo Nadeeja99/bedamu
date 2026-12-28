@@ -23,7 +23,6 @@ Open http://localhost:5173.
 | `pnpm test`    | Runs the tests again whenever files change                      |
 | `pnpm build`   | Builds the web app into `apps/web/dist`                         |
 | `pnpm db:push` | Applies new database changes to the online database             |
-| `pnpm db:test` | Tests the database rules there, then undoes everything it added |
 
 ## Database
 
@@ -34,8 +33,14 @@ pnpm exec supabase login
 pnpm exec supabase link
 ```
 
-`pnpm db:test` needs Docker running, because the test runner is a small container. Do not run it once real people use the
-app: the GitHub check runs the same tests on a temporary database.
+The database tests in `supabase/tests` run in the GitHub check, on a temporary database. Never run them on the online
+project.
+
+## Releases and backups
+
+- Every merge to `main` puts the web app online at Cloudflare, if all checks pass. The settings are in `wrangler.jsonc`.
+- Database changes are not part of that. Run `pnpm db:push` before merging code that needs them.
+- `.github/workflows/backup.yml` saves an encrypted copy of the data every night. `supabase/backup.sh` opens it again.
 
 ## Folders
 
