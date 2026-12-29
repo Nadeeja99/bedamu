@@ -388,9 +388,19 @@ button:disabled {
 }
 
 .brand {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
   font-size: 1.25rem;
   font-weight: 800;
   color: var(--maroon);
+  text-decoration: none;
+}
+
+.brand img {
+  width: 2.25rem;
+  height: 2.25rem;
 }
 
 .top-bar nav {
@@ -1000,6 +1010,10 @@ a.quiet {
   align-self: center;
 }
 
+.text-page {
+  min-height: 0;
+}
+
 .text-page section {
   display: grid;
   gap: 0.5rem;
@@ -1257,6 +1271,10 @@ a.quiet {
     display: grid;
   }
 
+  .has-panel > .group-name {
+    display: flex;
+  }
+
   /* Short fields side by side. */
   .expense-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1269,8 +1287,7 @@ a.quiet {
 
   .text-page {
     max-width: 46rem;
-    min-height: 0;
-    margin: 2rem auto;
+    margin: 1rem auto 2rem;
     padding: 2rem;
     border-radius: var(--card-radius);
     background: var(--white);
@@ -1321,12 +1338,19 @@ a.quiet {
     max-width: 30rem;
   }
 
+  /* In the same place as before the panel opened. */
   .group-name {
+    gap: 1rem;
+    align-items: center;
     min-height: 2.75rem;
+  }
+
+  .group-name p {
+    min-width: 0;
     font-family: ui-rounded, system-ui, sans-serif;
     font-size: 1.5rem;
     font-weight: 700;
-    line-height: 2.75rem;
+    line-height: 1.2;
     overflow-wrap: anywhere;
   }
 

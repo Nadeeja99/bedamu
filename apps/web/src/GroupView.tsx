@@ -36,6 +36,8 @@ interface GroupViewProps {
    * it takes the place of the expenses, and who pays whom stays beside it.
    */
   panel: ReactNode;
+  /** An expense is being typed. Leaving the page would lose it, so our logo is not a link then. */
+  isTyping: boolean;
   onOpen: (form: string) => void;
   onChanged: (group: Group) => void;
   onPaid: (line: PaymentLine) => void;
@@ -56,6 +58,7 @@ export function GroupView({
   noSignal,
   notice,
   panel,
+  isTyping,
   onOpen,
   onChanged,
   onPaid,
@@ -71,14 +74,21 @@ export function GroupView({
   return (
     <main className={panel ? "group has-panel" : "group"}>
       {panel ? (
-        <p className="group-name">{group.name}</p>
+        // Only on a wide screen. On a phone the panel takes the whole screen.
+        <header className="group-name">
+          {isTyping ? (
+            <span className="home">
+              <img src="/icon.svg" alt="" />
+            </span>
+          ) : (
+            <HomeLink />
+          )}
+          <p>{group.name}</p>
+        </header>
       ) : (
         <header className="group-header">
           <div className="bar">
-            <a className="home" href="/" aria-label="Home">
-              <img src="/icon.svg" alt="" />
-              <span aria-hidden="true">Home</span>
-            </a>
+            <HomeLink />
             {/* The button covers the name too, so a tap anywhere here opens the menu. */}
             <div className="group-title">
               <h1>{group.name}</h1>
@@ -269,6 +279,16 @@ export function GroupView({
         </>
       )}
     </main>
+  );
+}
+
+/** Our logo. It opens the start page, where the other groups are. */
+function HomeLink() {
+  return (
+    <a className="home" href="/" aria-label="Home">
+      <img src="/icon.svg" alt="" />
+      <span aria-hidden="true">Home</span>
+    </a>
   );
 }
 

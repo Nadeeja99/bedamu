@@ -272,6 +272,7 @@ export function OpenGroup({
           : null)
       }
       panel={panel}
+      isTyping={form === "new" || editing !== undefined}
       onOpen={open}
       onChanged={show}
       onPaid={(line) => void pay(line, group)}

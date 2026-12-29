@@ -1,4 +1,4 @@
-import { APP_NAME, type Group } from "@bedamu/shared";
+import type { Group } from "@bedamu/shared";
 import { useRef, useState, type SubmitEvent } from "react";
 import { toProblem, type NewGroup } from "./api.ts";
 import { CurrencyField } from "./CurrencyField.tsx";
@@ -7,6 +7,7 @@ import { longDate } from "./dates.ts";
 import { Example } from "./Example.tsx";
 import { MyGroups } from "./MyGroups.tsx";
 import { newGroup, startGroup } from "./startGroup.ts";
+import { TopBar } from "./TopBar.tsx";
 
 export function StartPage({
   onCreated,
@@ -72,8 +73,13 @@ export function StartPage({
 
   return (
     <>
-      <header className="top-bar">
-        <p className="brand">{APP_NAME}</p>
+      <TopBar
+        onHome={(event) => {
+          // This is the start page already. Loading it again would lose the typed names.
+          event.preventDefault();
+          window.scrollTo(0, 0);
+        }}
+      >
         <nav className="row" aria-label="About">
           <a className="quiet" href="/terms">
             Terms
@@ -82,7 +88,7 @@ export function StartPage({
             Privacy
           </a>
         </nav>
-      </header>
+      </TopBar>
       <main className="page start">
         <div className="intro">
           <h1>Split any bill</h1>
