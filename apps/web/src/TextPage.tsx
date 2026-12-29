@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CONTACT_EMAIL } from "./config.ts";
+import { TopBar } from "./TopBar.tsx";
 
 /** A page to read, such as the terms. */
 export function TextPage({
@@ -12,16 +13,20 @@ export function TextPage({
   children: ReactNode;
 }) {
   return (
-    <main className="page text-page">
-      <header className="bar">
+    <>
+      <TopBar>
+        <nav className="row" aria-label="Start">
+          <a className="quiet" href="/">
+            Start page
+          </a>
+        </nav>
+      </TopBar>
+      <main className="page text-page">
         <h1>{title}</h1>
-        <a className="quiet" href="/">
-          Start page
-        </a>
-      </header>
-      {children}
-      <p>Last changed on {lastChanged}.</p>
-    </main>
+        {children}
+        <p>Last changed on {lastChanged}.</p>
+      </main>
+    </>
   );
 }
 

@@ -1107,16 +1107,42 @@ it("lets the owner edit when the browser cannot store anything", async () => {
   expect(screen.queryByRole("region", { name: "My groups" })).toBeNull();
 });
 
-it("goes from a group to the start page in one tap, but not from an open form", async () => {
+it("goes from a group to the start page in one tap, but not while an expense is typed", async () => {
   const home = () => screen.queryByRole("link", { name: "Home" });
   await startGroup();
   expect(home()).toBeNull();
   await addExpense("900", "Food");
   expect(home()?.getAttribute("href")).toBe("/");
+  tap(/^Food/);
+  await screen.findByRole("heading", { name: "Edit expense" });
+  expect(home()).toBeNull();
+  tap("Cancel");
+  await screen.findByRole("button", { name: "Share" });
+  for (const [name, heading] of [
+    ["Menu", "Menu"],
+    ["Share", "Share"],
+    ["Bimal", "Bimal"],
+  ] as const) {
+    tap(name);
+    await screen.findByRole("heading", { name: heading });
+    expect(home()?.getAttribute("href")).toBe("/");
+    tap("Back");
+    await screen.findByRole("button", { name: "Share" });
+  }
 
   openAsFriend();
   await screen.findByText(VIEW_ONLY);
   expect(home()?.getAttribute("href")).toBe("/");
+});
+
+it("keeps the typed names when our logo is tapped on the start page", () => {
+  render(<App />);
+  addName("Amal");
+  const logo = screen.getByRole("link", { name: "Bedamu" });
+  expect(logo.getAttribute("href")).toBe("/");
+  // False means that the browser does not load the page again.
+  expect(fireEvent.click(logo)).toBe(false);
+  expect(button("Remove Amal")).toBeDefined();
 });
 
 it("lists the groups that were opened before", async () => {
@@ -1182,6 +1208,8 @@ it.each([
   history.replaceState(null, "", address);
   render(<App />);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(name);
+  const logo = screen.getByRole("link", { name: "Bedamu" });
+  expect(logo.getAttribute("href")).toBe("/");
 });
 
 it.each(["/privacy", "/terms"])("says whom to write to on %s", (address) => {
