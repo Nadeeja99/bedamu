@@ -14,6 +14,7 @@ import { ConfirmButton } from "./ConfirmButton.tsx";
 import { CurrencyField } from "./CurrencyField.tsx";
 import { longDate } from "./dates.ts";
 import { MyGroups } from "./MyGroups.tsx";
+import { PanelBar } from "./PanelBar.tsx";
 import {
   closeForm,
   getOwnerLink,
@@ -71,12 +72,7 @@ export function MenuPage({
 
   return (
     <div className="panel">
-      <header className="bar">
-        <h1>Menu</h1>
-        <button className="quiet" onClick={onClose}>
-          Back
-        </button>
-      </header>
+      <PanelBar title="Menu" onClose={onClose} />
 
       {(creatorCode ?? group.friends_can_edit) && (
         <GroupDetails
