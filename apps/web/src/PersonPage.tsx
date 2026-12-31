@@ -7,6 +7,7 @@ import {
 } from "@bedamu/shared";
 import type { ReactNode } from "react";
 import { EditPerson } from "./EditPerson.tsx";
+import { PanelBar } from "./PanelBar.tsx";
 
 /** Why one person pays or gets back this much. */
 export function PersonPage({
@@ -36,12 +37,7 @@ export function PersonPage({
 
   return (
     <div className="panel">
-      <header className="bar">
-        <h1>{person.name}</h1>
-        <button className="quiet" onClick={onClose}>
-          Back
-        </button>
-      </header>
+      <PanelBar title={person.name} onClose={onClose} />
 
       <section className="answer" aria-labelledby="result">
         <h2 id="result">

@@ -1275,6 +1275,11 @@ a.quiet {
     display: flex;
   }
 
+  /* The logo is already next to the group name. */
+  .panel .home {
+    display: none;
+  }
+
   /* Short fields side by side. */
   .expense-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1108,14 +1108,15 @@ it("lets the owner edit when the browser cannot store anything", async () => {
 });
 
 it("goes from a group to the start page in one tap, but not while an expense is typed", async () => {
-  const home = () => screen.queryByRole("link", { name: "Home" });
+  // Without the styles, an open page has two: one for phones, and one for wide screens.
+  const home = () => screen.queryAllByRole("link", { name: "Home" });
   await startGroup();
-  expect(home()).toBeNull();
+  expect(home()).toEqual([]);
   await addExpense("900", "Food");
-  expect(home()?.getAttribute("href")).toBe("/");
+  expect(home()[0]?.getAttribute("href")).toBe("/");
   tap(/^Food/);
   await screen.findByRole("heading", { name: "Edit expense" });
-  expect(home()).toBeNull();
+  expect(home()).toEqual([]);
   tap("Cancel");
   await screen.findByRole("button", { name: "Share" });
   for (const [name, heading] of [
@@ -1124,15 +1125,17 @@ it("goes from a group to the start page in one tap, but not while an expense is 
     ["Bimal", "Bimal"],
   ] as const) {
     tap(name);
-    await screen.findByRole("heading", { name: heading });
-    expect(home()?.getAttribute("href")).toBe("/");
+    const title = await screen.findByRole("heading", { name: heading });
+    expect(home()).toHaveLength(2);
+    const logo = home().find((link) => link.parentElement?.contains(title));
+    expect(logo?.getAttribute("href")).toBe("/");
     tap("Back");
     await screen.findByRole("button", { name: "Share" });
   }
 
   openAsFriend();
   await screen.findByText(VIEW_ONLY);
-  expect(home()?.getAttribute("href")).toBe("/");
+  expect(home()[0]?.getAttribute("href")).toBe("/");
 });
 
 it("keeps the typed names when our logo is tapped on the start page", () => {

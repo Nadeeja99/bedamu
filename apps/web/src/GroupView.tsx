@@ -8,6 +8,7 @@ import {
 } from "@bedamu/shared";
 import type { ReactNode } from "react";
 import { shortDate } from "./dates.ts";
+import { HomeLink } from "./HomeLink.tsx";
 import { Balances, Summary } from "./Overview.tsx";
 import { People } from "./People.tsx";
 import type { Unsent } from "./useUnsent.ts";
@@ -74,7 +75,7 @@ export function GroupView({
   return (
     <main className={panel ? "group has-panel" : "group"}>
       {panel ? (
-        // Only on a wide screen. On a phone the panel takes the whole screen.
+        // Only on a wide screen. On a phone the panel takes the whole screen, and has the logo itself.
         <header className="group-name">
           {isTyping ? (
             <span className="home">
@@ -279,16 +280,6 @@ export function GroupView({
         </>
       )}
     </main>
-  );
-}
-
-/** Our logo. It opens the start page, where the other groups are. */
-function HomeLink() {
-  return (
-    <a className="home" href="/" aria-label="Home">
-      <img src="/icon.svg" alt="" />
-      <span aria-hidden="true">Home</span>
-    </a>
   );
 }
 

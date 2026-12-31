@@ -1,6 +1,7 @@
 import type { Group } from "@bedamu/shared";
 import { Fragment, useState } from "react";
 import { makeGroupImage } from "./groupImage.ts";
+import { PanelBar } from "./PanelBar.tsx";
 import { Printout } from "./Printout.tsx";
 import { getGroupLink } from "./route.ts";
 import { savePicture } from "./saveFile.ts";
@@ -74,12 +75,7 @@ export function SharePage({
 
   return (
     <div className="panel">
-      <header className="bar">
-        <h1>Share</h1>
-        <button className="quiet" onClick={onClose}>
-          Back
-        </button>
-      </header>
+      <PanelBar title="Share" onClose={onClose} />
       <p className="share-message">
         {message.map(({ text, style }, index) => (
           <Fragment key={index}>
