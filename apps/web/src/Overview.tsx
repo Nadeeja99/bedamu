@@ -31,7 +31,13 @@ function count(number: number, one: string, many: string): string {
 }
 
 /** What each person paid, their share, and the result. */
-export function Balances({ group }: { group: Group }) {
+export function Balances({
+  group,
+  onOpen,
+}: {
+  group: Group;
+  onOpen: (memberId: string) => void;
+}) {
   const money = (amount: number) => formatMoney(amount, group.currency);
   return (
     <section className="card balances-card" aria-labelledby="balances-title">
@@ -41,7 +47,19 @@ export function Balances({ group }: { group: Group }) {
           ({ member, paid, share, pays, getsBack }, index) => (
             <li key={member.id}>
               <Avatar name={member.name} index={index} />
-              <b className="name">{member.name}</b>
+              {/* A tap anywhere in the row opens the page of this person. */}
+              <button
+                className="name"
+                aria-label={`Details for ${member.name}`}
+                onClick={() => {
+                  onOpen(member.id);
+                }}
+              >
+                {member.name}
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9.5 6 6 6-6 6" />
+                </svg>
+              </button>
               <dl>
                 <div>
                   <dt>Paid</dt> <dd>{money(paid)}</dd>

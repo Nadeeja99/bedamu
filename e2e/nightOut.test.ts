@@ -128,7 +128,7 @@ test("a night out: five items, seen on a second phone, paid and settled", async 
   await owner.getByRole("button", { name: "Add a person" }).click();
   await owner.getByLabel("Name", { exact: true }).fill("Nimla");
   await owner.getByRole("button", { name: "Add", exact: true }).click();
-  await owner.getByRole("button", { name: "Nimla" }).click();
+  await owner.getByRole("button", { name: "Details for Nimla" }).click();
   await owner.getByLabel("Name", { exact: true }).fill("Nimal");
   await owner.getByRole("button", { name: "Save", exact: true }).click();
   await expect(owner.getByRole("heading", { name: "Nimal" })).toBeVisible();

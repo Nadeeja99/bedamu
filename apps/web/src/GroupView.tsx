@@ -276,7 +276,7 @@ export function GroupView({
               ))}
             </ul>
           </section>
-          {hasExpenses && <Balances group={group} />}
+          {hasExpenses && <Balances group={group} onOpen={onOpen} />}
         </>
       )}
     </main>
