@@ -1,5 +1,5 @@
 import type { Group, PaymentLine } from "@bedamu/shared";
-import { DATABASE_URL, PUBLIC_KEY } from "./config.ts";
+import { database } from "./database.ts";
 import { getBrowserId, getSavedGroup } from "./storage.ts";
 
 const MESSAGES = {
@@ -46,9 +46,9 @@ export function toProblem(error: unknown): Problem {
 async function call(name: string, body: object): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetch(`${DATABASE_URL}/rest/v1/rpc/${name}`, {
+    response = await fetch(`${database.url}/rest/v1/rpc/${name}`, {
       method: "POST",
-      headers: { apikey: PUBLIC_KEY, "Content-Type": "application/json" },
+      headers: { apikey: database.key, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(15_000),
     });
