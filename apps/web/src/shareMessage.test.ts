@@ -1,6 +1,7 @@
 import type { Group } from "@bedamu/shared";
 import { expect, it } from "vitest";
 import {
+  getPersonMessage,
   getShareMessage,
   getWhatsAppLink,
   toPlainText,
@@ -47,6 +48,40 @@ it("says when nobody has to pay", () => {
   );
   expect(toWhatsAppText(message)).toBe(
     "Night out: LKR 500.00\n\n*All settled*\n\n_Details: LINK_",
+  );
+});
+
+it("tells one person only what they pay, to everyone they pay", () => {
+  // Amal and Bimal paid. Chathu pays only Amal, and Dilini pays both.
+  const names = { a: "Amal", b: "Bimal", c: "Chathu", d: "Dilini" };
+  const members = Object.entries(names).map(([id, name]) => ({ id, name }));
+  const paid = (by: string, shares: Record<string, number>) => ({
+    id: `expense ${by}`,
+    title: "",
+    spent_on: "2027-02-15",
+    amount: Object.values(shares).reduce((total, one) => total + one, 0),
+    currency: "LKR",
+    paid_by_member_id: by,
+    split_type: "exact" as const,
+    version: 1,
+    shares: Object.entries(shares).map(([member_id, amount]) => ({
+      member_id,
+      amount,
+    })),
+  });
+  const group: Group = {
+    ...empty,
+    members,
+    expenses: [paid("a", { c: 100050, d: 50000 }), paid("b", { c: 20000 })],
+  };
+  const text = (id: string) =>
+    toWhatsAppText(getPersonMessage(group, id, "LINK"));
+
+  expect(text("c")).toBe(
+    "Night out\n\n*Chathu pays Amal LKR 1,200.50*\n\n_Details: LINK_",
+  );
+  expect(text("d")).toBe(
+    "Night out\n\n*Dilini pays Amal LKR 300.00*\n*Dilini pays Bimal LKR 200.00*\n\n_Details: LINK_",
   );
 });
 

@@ -4,6 +4,7 @@ import {
   getPaymentLines,
   getTotal,
   type Group,
+  type PaymentLine,
 } from "@bedamu/shared";
 
 export interface MessageLine {
@@ -12,21 +13,19 @@ export interface MessageLine {
   style: "plain" | "bold" | "italic";
 }
 
+const plain = (text: string): MessageLine => ({ text, style: "plain" });
+const bold = (text: string): MessageLine => ({ text, style: "bold" });
+const italic = (text: string): MessageLine => ({ text, style: "italic" });
+
 /** The message friends get. It says the same as the screen. */
 export function getShareMessage(group: Group, link: string): MessageLine[] {
-  const plain = (text: string): MessageLine => ({ text, style: "plain" });
-  const bold = (text: string): MessageLine => ({ text, style: "bold" });
-  const italic = (text: string): MessageLine => ({ text, style: "italic" });
   if (group.expenses.length === 0) {
     const invitation = group.friends_can_edit
       ? "Add what you paid"
       : "See who pays whom";
     return [plain(group.name), italic(`${invitation}: ${link}`)];
   }
-  const lines = getPaymentLines(group).map(
-    ({ from, to, amount }) =>
-      `${getMemberName(group, from)} pays ${getMemberName(group, to)} ${formatMoney(amount, group.currency)}`,
-  );
+  const lines = getPaymentLines(group).map((line) => describe(line, group));
   return [
     plain(`${group.name}: ${formatMoney(getTotal(group), group.currency)}`),
     plain(""),
@@ -34,6 +33,27 @@ export function getShareMessage(group: Group, link: string): MessageLine[] {
     plain(""),
     italic(`Details: ${link}`),
   ];
+}
+
+/** For one person who still has to pay. It leaves out what the others pay. */
+export function getPersonMessage(
+  group: Group,
+  memberId: string,
+  link: string,
+): MessageLine[] {
+  return [
+    plain(group.name),
+    plain(""),
+    ...getPaymentLines(group)
+      .filter(({ from }) => from === memberId)
+      .map((line) => bold(describe(line, group))),
+    plain(""),
+    italic(`Details: ${link}`),
+  ];
+}
+
+function describe({ from, to, amount }: PaymentLine, group: Group): string {
+  return `${getMemberName(group, from)} pays ${getMemberName(group, to)} ${formatMoney(amount, group.currency)}`;
 }
 
 /** For any app. Most of them would show the signs that WhatsApp uses for bold and italic text. */

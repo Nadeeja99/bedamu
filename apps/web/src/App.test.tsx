@@ -674,6 +674,39 @@ it("explains one person's amount", async () => {
   expect(share.textContent).toContain("FoodLKR 300.00Part of LKR 900.00");
 });
 
+it("sends one person only their own amount, while they still have to pay", async () => {
+  const send = () =>
+    screen.queryByRole("link", { name: "Send this with WhatsApp" });
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Bimal");
+  await screen.findByRole("heading", { name: "Pays LKR 300.00" });
+  const message = [
+    database.getGroup()?.name,
+    "",
+    "*Bimal pays Amal LKR 300.00*",
+    "",
+    `_Details: ${location.origin}/g${location.hash}_`,
+  ].join("\n");
+  expect(send()?.getAttribute("href")).toBe(
+    `whatsapp://send?text=${encodeURIComponent(message)}`,
+  );
+  tap("Back");
+
+  await screen.findByRole("button", { name: "Share" });
+  tap("Amal");
+  await screen.findByRole("heading", { name: "Gets back LKR 600.00" });
+  expect(send()).toBeNull();
+  tap("Back");
+
+  await screen.findByRole("button", { name: "Share" });
+  tap("Paid: Bimal to Amal");
+  await screen.findByRole("button", { name: "Undo: Bimal paid Amal" });
+  tap("Bimal");
+  await screen.findByRole("heading", { name: "Nothing to pay" });
+  expect(send()).toBeNull();
+});
+
 /** Opens the page of Chathu, who does not share the only expense. */
 async function openChathu() {
   await startGroup();

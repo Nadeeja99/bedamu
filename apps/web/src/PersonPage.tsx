@@ -8,6 +8,12 @@ import {
 import type { ReactNode } from "react";
 import { EditPerson } from "./EditPerson.tsx";
 import { PanelBar } from "./PanelBar.tsx";
+import { getGroupLink } from "./route.ts";
+import {
+  getPersonMessage,
+  getWhatsAppLink,
+  toWhatsAppText,
+} from "./shareMessage.ts";
 
 /** Why one person pays or gets back this much. */
 export function PersonPage({
@@ -58,6 +64,18 @@ export function PersonPage({
           ))}
         </ul>
       </section>
+      {pays.length > 0 && (
+        <a
+          className="secondary"
+          href={getWhatsAppLink(
+            toWhatsAppText(
+              getPersonMessage(group, person.id, getGroupLink(code)),
+            ),
+          )}
+        >
+          Send this with WhatsApp
+        </a>
+      )}
 
       <Section title="Share of the expenses" total={money(summary.itemsTotal)}>
         {items.map(({ expense, amount }) => (
