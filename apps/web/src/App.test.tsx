@@ -504,6 +504,20 @@ it("shows the total, everyone's balance, and who shared an expense", async () =>
   ]);
 });
 
+it("opens a person's page from the balances, also for a friend", async () => {
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Details for Bimal");
+  await screen.findByRole("heading", { name: "Pays LKR 300.00" });
+  tap("Back");
+  await screen.findByRole("button", { name: "Share" });
+
+  openAsFriend();
+  await screen.findByText(VIEW_ONLY);
+  tap("Details for Amal");
+  await screen.findByRole("heading", { name: "Gets back LKR 600.00" });
+});
+
 /** Collects what is written in a picture. The test browser cannot draw. */
 function stubDrawing() {
   const written: string[] = [];
@@ -1081,7 +1095,11 @@ it("lets a friend see everything, but change nothing", async () => {
   const names = screen
     .getAllByRole("button")
     .map((one) => one.getAttribute("aria-label") ?? one.textContent);
-  expect(names).toEqual(["Menu", "Share", "AAmal", "BBimal", "CChathu"]);
+  const people = ["Amal", "Bimal", "Chathu"];
+  expect(names).toEqual([
+    ...["Menu", "Share", "AAmal", "BBimal", "CChathu"],
+    ...people.map((name) => `Details for ${name}`),
+  ]);
 
   tap("Menu");
   await screen.findByRole("heading", { name: "Menu" });
