@@ -11,7 +11,11 @@ export interface SavedGroup {
   nextCode?: string;
   /** Opening the group is counted once in each browser. */
   counted?: true;
+  /** By person. Never sent to the database. */
+  bankDetails?: BankDetailsByPerson;
 }
+
+export type BankDetailsByPerson = Readonly<Partial<Record<string, string>>>;
 
 /** Used when storage is full or turned off. The owner can then still edit until the page closes. */
 const memory = new Map<string, string>();
@@ -68,6 +72,27 @@ export function markCounted(code: string): void {
   // The group may have been forgotten in the meantime.
   const saved = getSavedGroup(code);
   if (saved) rememberGroup({ ...saved, counted: true });
+}
+
+export function getBankDetails(code: string): BankDetailsByPerson {
+  return getSavedGroup(code)?.bankDetails ?? {};
+}
+
+/** Empty details remove what was saved. */
+export function saveBankDetails(
+  code: string,
+  memberId: string,
+  details: string,
+): void {
+  const saved = getSavedGroup(code);
+  if (!saved) return;
+  const bankDetails = { ...saved.bankDetails, [memberId]: details };
+  rememberGroup({
+    ...saved,
+    bankDetails: Object.fromEntries(
+      Object.entries(bankDetails).filter(([, text]) => text),
+    ),
+  });
 }
 
 export function forgetGroup(code: string): void {

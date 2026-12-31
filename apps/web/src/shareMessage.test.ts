@@ -85,6 +85,62 @@ it("tells one person only what they pay, to everyone they pay", () => {
   );
 });
 
+it("adds bank details once, and only for people who still get money", () => {
+  const shares = ["a", "b", "c"].map((id) => ({ member_id: id, amount: 100 }));
+  const group: Group = {
+    ...empty,
+    members: [
+      { id: "a", name: "Amal" },
+      { id: "b", name: "Bimal" },
+      { id: "c", name: "Chathu" },
+    ],
+    expenses: [
+      {
+        id: "expense",
+        title: "",
+        spent_on: "2027-02-15",
+        amount: 300,
+        currency: "LKR",
+        paid_by_member_id: "a",
+        split_type: "equal",
+        version: 1,
+        shares,
+      },
+    ],
+  };
+  const details = { a: "Bank A, 001, A. Perera", b: "Bank B, 002, B. Silva" };
+  const forAmal = "Bank details for Amal: Bank A, 001, A. Perera";
+
+  expect(toWhatsAppText(getShareMessage(group, "LINK", details))).toBe(
+    [
+      "Night out: LKR 3.00",
+      "",
+      "*Bimal pays Amal LKR 1.00*",
+      "*Chathu pays Amal LKR 1.00*",
+      "",
+      forAmal,
+      "",
+      "_Details: LINK_",
+    ].join("\n"),
+  );
+  expect(toPlainText(getPersonMessage(group, "b", "LINK", details))).toBe(
+    `Night out\n\nBimal pays Amal LKR 1.00\n\n${forAmal}\n\nDetails: LINK`,
+  );
+
+  const payments = ["b", "c"].map((id) => ({
+    id: `payment ${id}`,
+    from_member_id: id,
+    to_member_id: "a",
+    amount: 100,
+    currency: "LKR",
+    expense_version: 1,
+  }));
+  const settled = getShareMessage({ ...group, payments }, "LINK", details);
+  expect(toPlainText(settled)).toBe(
+    "Night out: LKR 3.00\n\nAll settled\n\nDetails: LINK",
+  );
+});
+
 it("keeps names with special characters and the whole link", () => {
   const message = "Amal & Bimal + 1\nhttps://example.com/g#abc";
   const link = new URL(getWhatsAppLink(message));

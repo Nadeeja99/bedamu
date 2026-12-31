@@ -949,6 +949,26 @@ a.secondary {
   gap: 0.75rem;
 }
 
+.bank-details,
+.bank-details > * {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.bank-details > .quiet {
+  justify-self: start;
+}
+
+/* In line with the text above. */
+.bank-details > .quiet,
+.bank-details section .row {
+  margin-left: -0.5rem;
+}
+
+.bank-details p {
+  overflow-wrap: anywhere;
+}
+
 .confirm {
   padding: 1rem;
   border: 2px solid var(--maroon);

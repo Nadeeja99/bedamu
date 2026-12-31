@@ -5,7 +5,8 @@ import {
   type Group,
   type Member,
 } from "@bedamu/shared";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { BankDetails, IncludeBankDetails } from "./BankDetails.tsx";
 import { EditPerson } from "./EditPerson.tsx";
 import { PanelBar } from "./PanelBar.tsx";
 import { getGroupLink } from "./route.ts";
@@ -14,12 +15,14 @@ import {
   getWhatsAppLink,
   toWhatsAppText,
 } from "./shareMessage.ts";
+import { getBankDetails } from "./storage.ts";
 
 /** Why one person pays or gets back this much. */
 export function PersonPage({
   code,
   group,
   person,
+  isOwner,
   canEdit,
   isWaiting,
   onRenamed,
@@ -29,6 +32,7 @@ export function PersonPage({
   code: string;
   group: Group;
   person: Member;
+  isOwner: boolean;
   canEdit: boolean;
   /** They are in an expense that is not in the group yet. */
   isWaiting: boolean;
@@ -40,6 +44,8 @@ export function PersonPage({
   const { pays, getsBack, items, paidFor, payments } = summary;
   const money = (amount: number) => formatMoney(amount, group.currency);
   const nameOf = (id: string) => getMemberName(group, id);
+  const [bankDetails] = useState(() => getBankDetails(code));
+  const [withBank, setWithBank] = useState(true);
 
   return (
     <div className="panel">
@@ -64,12 +70,23 @@ export function PersonPage({
           ))}
         </ul>
       </section>
+      {isOwner && getsBack.length > 0 && (
+        <BankDetails code={code} person={person} />
+      )}
+      {pays.some(({ to }) => bankDetails[to]) && (
+        <IncludeBankDetails checked={withBank} onChange={setWithBank} />
+      )}
       {pays.length > 0 && (
         <a
           className="secondary"
           href={getWhatsAppLink(
             toWhatsAppText(
-              getPersonMessage(group, person.id, getGroupLink(code)),
+              getPersonMessage(
+                group,
+                person.id,
+                getGroupLink(code),
+                withBank ? bankDetails : {},
+              ),
             ),
           )}
         >
