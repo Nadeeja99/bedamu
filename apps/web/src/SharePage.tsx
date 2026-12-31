@@ -1,5 +1,6 @@
-import type { Group } from "@bedamu/shared";
+import { getPaymentLines, type Group } from "@bedamu/shared";
 import { Fragment, useState } from "react";
+import { IncludeBankDetails } from "./BankDetails.tsx";
 import { makeGroupImage } from "./groupImage.ts";
 import { PanelBar } from "./PanelBar.tsx";
 import { Printout } from "./Printout.tsx";
@@ -11,6 +12,7 @@ import {
   toPlainText,
   toWhatsAppText,
 } from "./shareMessage.ts";
+import { getBankDetails } from "./storage.ts";
 
 export function SharePage({
   code,
@@ -24,7 +26,13 @@ export function SharePage({
   onClose: () => void;
 }) {
   const [status, setStatus] = useState("");
-  const message = getShareMessage(group, getGroupLink(code));
+  const [bankDetails] = useState(() => getBankDetails(code));
+  const [withBank, setWithBank] = useState(true);
+  const message = getShareMessage(
+    group,
+    getGroupLink(code),
+    withBank ? bankDetails : {},
+  );
 
   async function copy() {
     try {
@@ -90,6 +98,15 @@ export function SharePage({
           </Fragment>
         ))}
       </p>
+      {getPaymentLines(group).some(({ to }) => bankDetails[to]) && (
+        <IncludeBankDetails
+          checked={withBank}
+          onChange={(checked) => {
+            setWithBank(checked);
+            setStatus("");
+          }}
+        />
+      )}
       <p>
         {group.friends_can_edit
           ? "Anyone with this link can see and change this group."

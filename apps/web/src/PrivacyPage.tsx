@@ -6,7 +6,7 @@ import { ContactLink, TextPage } from "./TextPage.tsx";
 
 export function PrivacyPage() {
   return (
-    <TextPage title="Privacy" lastChanged="28 December 2026">
+    <TextPage title="Privacy" lastChanged="31 December 2026">
       <p>
         {APP_NAME} needs no account, email address or phone number. It shows no
         ads and uses no tracking by other companies. We do not sell your data.
@@ -32,7 +32,9 @@ export function PrivacyPage() {
           </li>
           <li>
             <b>In this browser:</b> the links to your groups, which of them you
-            started, and expenses that are still waiting to be sent.
+            started, and expenses that are still waiting to be sent. If you add
+            bank details, they also stay here. We never get them. They are only
+            in the messages you send.
           </li>
         </ul>
       </section>

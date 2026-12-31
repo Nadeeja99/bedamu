@@ -26,9 +26,11 @@ import { newGroup, startGroup } from "./startGroup.ts";
 import {
   forgetGroup,
   forgetUnsent,
+  getBankDetails,
   getSavedGroup,
   rememberGroup,
   replaceCode,
+  saveBankDetails,
 } from "./storage.ts";
 
 export function MenuPage({
@@ -99,7 +101,7 @@ export function MenuPage({
       )}
 
       <MyGroups openCode={code} />
-      <SamePeople group={group} />
+      <SamePeople code={code} group={group} />
       <a className="secondary" href="/">
         Start a new group
       </a>
@@ -135,7 +137,8 @@ export function MenuPage({
 }
 
 /** For the next night out with the same friends. Whoever taps this owns the new group. */
-function SamePeople({ group }: { group: Group }) {
+function SamePeople({ code, group }: { code: string; group: Group }) {
+  const [bankDetails] = useState(() => getBankDetails(code));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const lastRequest = useRef<NewGroup>(null);
@@ -151,6 +154,12 @@ function SamePeople({ group }: { group: Group }) {
     setMessage("");
     try {
       await startGroup(request);
+      for (const { id, name } of request.members) {
+        // By name, because the people can change before a second try. A name is only once in a group.
+        const before = group.members.find((member) => member.name === name);
+        const details = before && bankDetails[before.id];
+        if (details) saveBankDetails(request.code, id, details);
+      }
       // Takes the place of the menu, so Back returns to the group that was open.
       replaceWithGroup(request.code, "new");
     } catch (error) {
@@ -163,8 +172,10 @@ function SamePeople({ group }: { group: Group }) {
     <section className="same-people" aria-labelledby="same-people">
       <h2 id="same-people">Same people again?</h2>
       <p>
-        This copies the names and the currency, but no expenses. The new group
-        has its own link.
+        {Object.keys(bankDetails).length > 0
+          ? "This copies the names, the currency and your saved bank details, but no expenses."
+          : "This copies the names and the currency, but no expenses."}{" "}
+        The new group has its own link.
       </p>
       <button
         className="secondary"

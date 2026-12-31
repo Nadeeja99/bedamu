@@ -674,6 +674,122 @@ it("explains one person's amount", async () => {
   expect(share.textContent).toContain("FoodLKR 300.00Part of LKR 900.00");
 });
 
+it("sends one person only their own amount, while they still have to pay", async () => {
+  const send = () =>
+    screen.queryByRole("link", { name: "Send this with WhatsApp" });
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Bimal");
+  await screen.findByRole("heading", { name: "Pays LKR 300.00" });
+  const message = [
+    database.getGroup()?.name,
+    "",
+    "*Bimal pays Amal LKR 300.00*",
+    "",
+    `_Details: ${location.origin}/g${location.hash}_`,
+  ].join("\n");
+  expect(send()?.getAttribute("href")).toBe(
+    `whatsapp://send?text=${encodeURIComponent(message)}`,
+  );
+  tap("Back");
+
+  await screen.findByRole("button", { name: "Share" });
+  tap("Amal");
+  await screen.findByRole("heading", { name: "Gets back LKR 600.00" });
+  expect(send()).toBeNull();
+  tap("Back");
+
+  await screen.findByRole("button", { name: "Share" });
+  tap("Paid: Bimal to Amal");
+  await screen.findByRole("button", { name: "Undo: Bimal paid Amal" });
+  tap("Bimal");
+  await screen.findByRole("heading", { name: "Nothing to pay" });
+  expect(send()).toBeNull();
+});
+
+const BANK = "Commercial Bank, 1234567890, A. Perera";
+
+/** Food for 900 that Amal paid, with Amal's bank details. Ends on the group. */
+async function saveBank() {
+  await startGroup();
+  await addExpense("900", "Food");
+  tap("Amal");
+  await screen.findByRole("heading", { name: "Gets back LKR 600.00" });
+  tap("+ Add bank details");
+  expect(button("Save bank details").disabled).toBe(true);
+  type("Bank details for Amal", ` ${BANK} `);
+  tap("Save bank details");
+  expect(screen.getByText(BANK)).toBeDefined();
+  tap("Back");
+  await screen.findByRole("button", { name: "Share" });
+}
+const linkText = (name: string) =>
+  decodeURIComponent(
+    screen.getByRole("link", { name }).getAttribute("href") ?? "",
+  );
+
+it("puts bank details in messages only, and only when wanted", async () => {
+  await saveBank();
+  expect(document.body.textContent).not.toContain("1234567890");
+
+  for (const [page, link] of [
+    ["Bimal", "Send this with WhatsApp"],
+    ["Share", "Send with WhatsApp"],
+  ] as const) {
+    tap(page);
+    await screen.findByRole("heading", { name: page });
+    const include = screen.getByRole("switch", {
+      name: "Include bank details",
+    });
+    expect(linkText(link)).toContain(`\nBank details for Amal: ${BANK}\n`);
+    fireEvent.click(include);
+    expect(linkText(link)).not.toContain("1234567890");
+    tap("Back");
+    await screen.findByRole("button", { name: "Share" });
+  }
+  expect(JSON.stringify(database.calls)).not.toContain("1234567890");
+
+  tap("Amal");
+  await screen.findByText(BANK);
+  tap("Remove bank details");
+  expect(button("+ Add bank details")).toBeDefined();
+  expect(JSON.stringify(localStorage)).not.toContain("1234567890");
+  tap("Back");
+  await screen.findByRole("button", { name: "Share" });
+  tap("Share");
+  await screen.findByRole("heading", { name: "Share" });
+  expect(screen.queryByRole("switch")).toBeNull();
+});
+
+it("asks only the owner for bank details, and only for people who get money back", async () => {
+  await saveBank();
+  const add = () => screen.queryByRole("button", { name: /bank details/ });
+  tap("Bimal");
+  await screen.findByRole("heading", { name: "Pays LKR 300.00" });
+  expect(add()).toBeNull();
+  tap("Back");
+  await screen.findByRole("button", { name: "Share" });
+
+  openAsFriend();
+  await screen.findByText(VIEW_ONLY);
+  tap("Amal");
+  await screen.findByRole("heading", { name: "Gets back LKR 600.00" });
+  expect(add()).toBeNull();
+  expect(document.body.textContent).not.toContain("1234567890");
+});
+
+it("keeps bank details for a new group with the same people", async () => {
+  await saveBank();
+  tap("Menu");
+  tap("New group with the same people");
+  await screen.findByRole("heading", { name: "Add expense" });
+  await addExpense("300", "Taxi");
+  tap("Amal");
+  await screen.findByRole("heading", { name: "Gets back LKR 200.00" });
+  expect(screen.getByText(BANK)).toBeDefined();
+  expect(JSON.stringify(database.calls)).not.toContain("1234567890");
+});
+
 /** Opens the page of Chathu, who does not share the only expense. */
 async function openChathu() {
   await startGroup();

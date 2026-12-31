@@ -212,6 +212,7 @@ export function OpenGroup({
         code={code}
         group={group}
         person={person}
+        isOwner={isOwner}
         canEdit={canEdit}
         isWaiting={unsent.items.some(
           ({ expense }) =>
